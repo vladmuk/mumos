@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Twin feeds</title>
+<meta name="description" content="A feeding tracker for newborn twins: big start and stop buttons, next-feed countdowns and reminders, a 24-hour timeline, daily summaries and a shared log for both parents.">
+<meta name="theme-color" content="#faf8f5">
+<meta name="referrer" content="no-referrer">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Twin feeds">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preload" href="/fonts/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+/* The install manifest carries the family link, so an app added to an iPhone or iPad Home Screen opens straight into the log. */
+(function(){var k='';try{k=new URLSearchParams(location.search).get('join')||localStorage.getItem('twinfeeds.key')||''}catch(e){}
+var l=document.createElement('link');l.rel='manifest';l.id='mf';l.href='/api/manifest'+(/^[A-Za-z0-9_-]{16,80}$/.test(k)?'?join='+k:'');document.head.appendChild(l)})();
+</script>
+<style>
+/* VOICE   calm and tender; few words, huge targets, nothing to read at 3am that isn't needed
+   IDEA    the twins' cot cards: one card per baby, each carrying its own feed dial
+   PICTURE a three-hour dial per baby that fills from the start of the last feed to the next one due
+   COLOUR  warm paper by day, warm black by night; one colour per baby; amber and coral only for due and overdue
+   TYPE    Nunito throughout, rounded and legible; sizes 13 / 16 / 22 / 60
+   LAYOUT  sticky bar with tabs on top; cards stack on phones and sit side by side from 720px */
+@font-face{font-family:Nunito;font-style:normal;font-weight:200 1000;font-display:swap;src:url(/fonts/nunito-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Nunito;font-style:normal;font-weight:200 1000;font-display:swap;src:url(/fonts/nunito-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{--bg:#faf8f5;--card:#fff;--ink:#1f1c19;--ink2:#6a645d;--line:rgba(31,28,25,.11);--chip:#f0ece6;--on:#1f1c19;--onInk:#fff;--ring:#2563c9;--due:#8a5300;--dueBg:#fdefcf;--over:#a8401c;--overBg:#fde3d8;--good:#0a8a1f;--t1:#f47230;--t2:#00b894;--t3:#257de0;--grid:#e9e5df;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121110;--card:#1c1a18;--ink:#efebe5;--ink2:#a9a298;--line:rgba(255,248,238,.10);--chip:#2a2724;--on:#efebe5;--onInk:#141210;--ring:#7aa7ff;--due:#f4b543;--dueBg:#3a2a0b;--over:#f39066;--overBg:#3e1f13;--good:#36c24f;--t1:#e76624;--t2:#00a888;--t3:#338ced;--grid:#2c2926;color-scheme:dark}}
+:root[data-theme=dark],:root.night{--bg:#121110;--card:#1c1a18;--ink:#efebe5;--ink2:#a9a298;--line:rgba(255,248,238,.10);--chip:#2a2724;--on:#efebe5;--onInk:#141210;--ring:#7aa7ff;--due:#f4b543;--dueBg:#3a2a0b;--over:#f39066;--overBg:#3e1f13;--good:#36c24f;--t1:#e76624;--t2:#00a888;--t3:#338ced;--grid:#2c2926;color-scheme:dark}
+:root.night{--ink2:#c4bcb1;--on:#756a5e;--onInk:#fff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h1,h2{line-height:1.1;text-wrap:balance}
+.small{font-size:13px;color:var(--ink2)}
+#dim{position:fixed;inset:0;z-index:100;pointer-events:none;background:#b98f63;mix-blend-mode:multiply;display:none}
+.night #dim{display:block}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{max-width:980px;margin:0 auto;display:flex;align-items:center;gap:4px;padding:8px 8px 4px 16px}
+.brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-size:18px;font-weight:800;white-space:nowrap}
+.brand svg{width:28px;height:20px;flex:none}
+.sync{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--ink2);margin-right:4px;white-space:nowrap}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--due)}
+.sync.ok i{background:var(--good)}
+.ib{width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--ink2);display:grid;place-items:center;flex:none;text-decoration:none}
+.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib[aria-pressed=true],.ib[aria-current=page]{color:var(--ink);background:var(--chip)}
+.undo{min-height:40px;border:0;border-radius:12px;background:var(--chip);padding:0 14px;font-weight:800;font-size:14px}
+.tabs{max-width:980px;margin:0 auto;display:flex;gap:4px;padding:0 8px 8px}
+.tabs a{flex:1;min-height:44px;display:grid;place-items:center;border-radius:12px;color:var(--ink2);text-decoration:none;font-weight:800;font-size:15px}
+.tabs a[aria-current=page]{background:var(--chip);color:var(--ink)}
+.pre .tabs,.pre #optBtn,.pre #sync,.pre #undoBtn{display:none!important}
+.toast,.banner{max-width:964px;margin:0 auto 8px;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 16px;border-radius:14px;font-weight:700;font-size:15px;min-height:48px}
+.toast{background:var(--on);color:var(--onInk)}
+.toast span{flex:1}
+.toast button{min-height:40px;border:0;border-radius:10px;padding:0 14px;background:transparent;color:inherit;font-weight:800;text-decoration:underline}
+.banner{background:var(--dueBg);color:var(--due);padding-right:16px}
+@media(max-width:1000px){.toast,.banner{margin:0 8px 8px}}
+main{max-width:980px;margin:0 auto;padding:16px 14px 56px}
+.cards{display:grid;gap:14px}
+@media(min-width:720px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{--c:#5b47d6;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:16px;display:grid;gap:14px;align-content:start}
+.head{display:flex;align-items:center;gap:10px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.name{font-size:22px;font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+.pill{margin-left:auto;white-space:nowrap;font-weight:800;font-size:14px;padding:6px 12px;border-radius:999px;background:var(--chip)}
+.due .pill{background:var(--dueBg);color:var(--due)}
+.over .pill{background:var(--overBg);color:var(--over)}
+.feeding .pill{background:var(--c);color:#fff}
+.feeding .head .dot{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.6);opacity:.55}}
+.mid{display:flex;align-items:center;gap:16px}
+.dial{position:relative;width:112px;height:112px;flex:none}
+.dial svg{width:100%;height:100%;transform:rotate(-90deg)}
+.trk{fill:none;stroke:var(--chip);stroke-width:10}
+.arc{fill:none;stroke:var(--c);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .6s}
+.due .arc{stroke:var(--due)}.over .arc{stroke:var(--over)}
+.lbl{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:2px}
+.big{font-size:22px;font-weight:800;line-height:1.1;white-space:nowrap}
+.facts{display:grid;gap:4px;font-size:15px}
+.facts b{font-weight:800}
+.go{width:100%;min-height:68px;border:0;border-radius:18px;background:var(--c);color:#fff;font-size:21px;font-weight:800;display:grid;place-content:center;line-height:1.15;padding:8px 16px}
+.go small{font-size:14px;font-weight:700;opacity:.92}
+.go:active{transform:scale(.985)}
+.go.neutral{background:var(--on);color:var(--onInk)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--chip);font-weight:700;font-size:15px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.chip.sm{min-height:40px;padding:0 12px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--on);color:var(--onInk);border-color:transparent}
+.card .chip[aria-pressed=true]{background:var(--c);color:#fff}
+.live{display:flex;align-items:center;gap:12px}.live .go{width:136px;flex:none}.live>div{flex:1}
+.acts2{display:flex;gap:10px}.acts2 .go{flex:1}.acts2 .snz{flex:none;display:grid;place-content:center;text-align:center;white-space:normal;line-height:1.2;min-height:68px;border-radius:18px;padding:0 14px}
+.timer{font-size:clamp(52px,15vw,68px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.grp{display:grid;gap:6px}
+.gl{font-size:13px;font-weight:800;color:var(--ink2)}
+.lnk{border:0;background:none;padding:0 4px;min-height:36px;color:var(--ink);text-decoration:underline;font-weight:700;font-size:13px}
+.both{width:100%;min-height:60px;margin-top:14px;border-radius:18px;border:2px solid var(--on);background:transparent;font-size:18px;font-weight:800}
+.foot{margin-top:16px;text-align:center}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:16px;display:grid;gap:12px}
+.panel h2{font-size:20px;font-weight:800}
+.todo{margin-bottom:14px}
+.todo .hd2{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.todo .t{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line)}
+.todo .t>div{display:grid;gap:2px;flex:1 1 220px}
+.todo b{font-weight:800}
+.fig{position:relative;height:150px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.gr{stroke:var(--grid);stroke-width:1}
+.ax{font-size:12px;fill:var(--ink2);font-weight:600}
+.nm{font-size:14px;fill:var(--ink);font-weight:800}
+.cnt{font-size:12px;fill:var(--ink2);font-weight:600}
+.lane{fill:var(--chip)}
+.fb.breast{fill:var(--t1)}.fb.bm{fill:var(--t2)}.fb.formula{fill:var(--t3)}
+.fb.lv{animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.5}}
+.fb.sel{stroke:var(--ink);stroke-width:2}
+.hit{fill:transparent;cursor:pointer}
+.nowl{stroke:var(--ink2);stroke-width:1.5}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--ink2);font-weight:600}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.selrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:44px}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.days .chip{flex:none}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:720px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{background:var(--chip);border-radius:16px;padding:12px 14px;display:grid;gap:2px}
+.tile .v{font-size:26px;font-weight:800;line-height:1.1;white-space:nowrap}
+.tile .k{font-size:13px;color:var(--ink2);font-weight:700}
+.bar2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.dh{display:flex;align-items:baseline;gap:8px;margin:20px 4px 8px;font-size:16px;font-weight:800}
+.hl{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.hl li+li{border-top:1px solid var(--line)}
+.hrow{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;border:0;background:none;text-align:left;min-height:62px}
+.ht{font-weight:800;font-variant-numeric:tabular-nums;display:grid;line-height:1.2;min-width:58px;white-space:nowrap}
+.ht small{font-weight:600;color:var(--ink2);font-size:13px}
+.hm{display:grid;gap:1px}
+.hn{display:flex;align-items:center;gap:8px;font-weight:800}
+.hd{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.empty{padding:28px 8px;text-align:center;display:grid;gap:8px}
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(10,8,6,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet-in{width:100%;max-width:560px;max-height:100%;overflow-y:auto;overscroll-behavior:contain;background:var(--card);border-radius:24px 24px 0 0;padding:12px 16px calc(22px + env(safe-area-inset-bottom));display:grid;gap:14px}
+@media(min-width:720px){.sheet{align-items:center;padding:20px}.sheet-in{border-radius:24px}}
+.sh-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sh-head h2{font-size:20px;font-weight:800}
+.fld{display:grid;gap:6px}
+input[type=text],input[type=date],input[type=datetime-local]{display:block;width:100%;min-height:48px;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink)}
+.err{color:var(--over);font-weight:800}
+.err:empty{display:none}
+.acts{display:flex;gap:10px;align-items:center}
+.acts .go{flex:1;width:auto;min-height:56px;font-size:18px}
+.danger{color:var(--over)}
+.swatch{width:40px;height:40px;border-radius:50%;border:3px solid var(--card);background:var(--c);box-shadow:0 0 0 1px var(--line);padding:0}
+.swatch[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.ivl{min-width:84px;text-align:center;font-weight:800;font-size:18px}
+.setup{max-width:560px;margin:8px auto 0;display:grid;gap:14px}
+.setup h1{font-size:34px;font-weight:800}
+.msg{max-width:520px;margin:48px auto;text-align:center;display:grid;gap:10px}
+.msg h2{font-size:24px}
+.stack{display:grid;gap:14px}
+.state{display:flex;align-items:center;gap:8px;font-weight:800}
+.state i{width:10px;height:10px;border-radius:50%;background:var(--good);flex:none}
+@media(max-width:400px){.dial{width:96px;height:96px}.big{font-size:19px}.mid{gap:12px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="pre">
+<div id="dim"></div>
+<header class="top">
+  <div class="bar">
+    <div class="brand"><svg viewBox="0 0 28 20" aria-hidden="true"><circle cx="9" cy="10" r="8" style="fill:var(--ca,#5b47d6)"/><circle cx="19" cy="10" r="8" style="fill:var(--cb,#1b7f45);stroke:var(--bg)" stroke-width="2"/></svg><span>Twin feeds</span></div>
+    <span class="sync" id="sync"><i></i><span>Connecting…</span></span>
+    <button class="undo" id="undoBtn" data-a="undo" hidden>Undo</button>
+    <button class="ib" id="nightBtn" data-a="night" aria-label="Night mode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></button>
+    <a class="ib" id="optBtn" href="#options" aria-label="Babies and settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></a>
+  </div>
+  <nav class="tabs" aria-label="Views">
+    <a href="#home" data-v="home">Now</a><a href="#timeline" data-v="timeline">Timeline</a><a href="#history" data-v="history">History</a><a href="#summary" data-v="summary">Summary</a>
+  </nav>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="banner" id="banner" hidden></div>
+</header>
+<main id="view"><div class="msg"><h2>Opening the feed log…</h2><noscript><p class="small">Twin feeds needs JavaScript.</p></noscript></div></main>
+<div class="sheet" id="sheet" hidden></div>
+<script>
+{
+const D=document,$=s=>D.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const MIN=6e4,HOUR=36e5,DAY=864e5,pad=n=>String(n).padStart(2,'0');
+const COLORS=[['#5b47d6','Violet'],['#1b7f45','Green'],['#2563c9','Blue'],['#0f766e','Teal'],['#c0396e','Rose'],['#c24e14','Orange']];
+const CSET=COLORS.map(c=>c[0]);
+const NOTES=['sleepy','spit up','fussy','good latch','cluster feed'];
+const SIDE={L:'Left',R:'Right',B:'Both'};
+const VIEWS=['home','timeline','history','summary','options'];
+const KEY_RE=/^[A-Za-z0-9_-]{16,80}$/;
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const S={view:'home',phase:'boot',key:'',cfg:null,cfgMissing:false,map:new Map(),babies:null,since:null,outbox:[],touched:new Map(),net:'init',offSince:0,nextTry:0,fails:0,push:'',inst:null,busy:false,joinErr:'',undo:null,toast:null,toastT:0,hist:'all',sumDay:0,sel:'',sheet:null,prevK:{},shownK:{},guard:{},dirty:false};
+let FC=null,RO=null,AC=null,nameT=0,lastMin=0;
+
+/* prefs and this phone's copy of the log */
+const MEM={};
+const pref=(k,d)=>{try{const v=localStorage.getItem('twinfeeds.'+k);if(v!=null)return v}catch(e){}return k in MEM?MEM[k]:d};
+const setPref=(k,v)=>{MEM[k]=v;try{localStorage.setItem('twinfeeds.'+k,v)}catch(e){}};
+const delPref=k=>{delete MEM[k];try{localStorage.removeItem('twinfeeds.'+k)}catch(e){}};
+const readJSON=k=>{try{return JSON.parse(pref(k,'null'))}catch(e){return null}};
+
+/* time */
+const fClock=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'});
+const fHour=new Intl.DateTimeFormat(undefined,{hour:'numeric'});
+const fDay=new Intl.DateTimeFormat(undefined,{weekday:'short',day:'numeric',month:'short'});
+const fWd=new Intl.DateTimeFormat(undefined,{weekday:'short'});
+const clock=t=>fClock.format(t);
+const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const toIn=t=>ymd(t)+'T'+hm(t);
+const fromIn=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||'');return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime():NaN};
+const day0=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
+const addDays=(t,n)=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n).getTime()};
+const dur=ms=>{const m=Math.floor(Math.max(0,ms)/MIN),h=Math.floor(m/60);return h?h+'h '+pad(m%60)+'m':m+'m'};
+const durUp=ms=>dur(Math.ceil(Math.max(0,ms)/MIN)*MIN);
+const tmr=ms=>{const s=Math.floor(Math.max(0,ms)/1e3),h=Math.floor(s/3600),m=Math.floor(s/60)%60;return(h?h+':'+pad(m):pad(m))+':'+pad(s%60)};
+const ivl=m=>Math.floor(m/60)+'h '+pad(m%60)+'m';
+const dayLabel=t=>{const d=day0(t),n=day0(Date.now());return d===n?'Today':d===addDays(n,-1)?'Yesterday':fDay.format(t)};
+function age(born){const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(born||'');if(!m)return '';const d=Math.round((day0(Date.now())-new Date(+m[1],m[2]-1,+m[3]).getTime())/DAY);if(d<0)return '';if(d===0)return 'Born today';if(d===1)return '1 day old';if(d<14)return d+' days old';const w=Math.floor(d/7);return w<9?w+' weeks old':Math.floor(d/30.44)+' months old'}
+const nid=()=>{try{return crypto.randomUUID().replace(/-/g,'').slice(0,20)}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}};
+
+/* data from the server or the cache is untrusted: clean everything on the way in */
+const num=(v,d=null)=>typeof v==='number'&&isFinite(v)?v:d;
+const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+function cleanFeed(id,x){
+  if(!x||typeof id!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(id)||(x.baby!=='a'&&x.baby!=='b'))return null;
+  const start=num(x.start);if(start==null)return null;
+  let end=num(x.end);if(end!=null&&end<start)end=start;
+  const kind=x.kind==='bottle'?'bottle':'breast';
+  return{id,baby:x.baby,start,end,kind,side:kind==='breast'&&['L','R','B'].includes(x.side)?x.side:null,milk:kind==='bottle'&&['bm','formula'].includes(x.milk)?x.milk:null,note:str(x.note,300),tandem:str(x.tandem,64)||null};
+}
+function cleanBaby(id,x){
+  const c=typeof x.color==='string'?x.color.toLowerCase():'';
+  return{id,name:str(x.name,40).trim()||(id==='a'?'Twin A':'Twin B'),color:CSET.includes(c)?c:CSET[id==='a'?0:1],interval:Math.min(240,Math.max(120,Math.round(num(x.interval,180)/15)*15)),snooze:num(x.snooze),born:typeof x.born==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.born)?x.born:'',order:num(x.order,id==='a'?0:1)};
+}
+
+/* derived data */
+const babyList=()=>S.babies?['a','b'].map(k=>S.babies[k]).filter(Boolean).sort((p,q)=>p.order-q.order):[];
+function feeds(){if(FC)return FC;return FC=[...S.map.values()].sort((p,q)=>q.start-p.start)}
+const feedsOf=id=>feeds().filter(f=>f.baby===id);
+const byId=id=>S.map.get(id);
+const bname=id=>S.babies&&S.babies[id]?S.babies[id].name:'Baby';
+const bcolor=id=>S.babies&&S.babies[id]?S.babies[id].color:CSET[0];
+function stat(b,now){
+  const last=feedsOf(b.id)[0]||null;
+  if(!last)return{k:'none'};
+  if(last.end==null)return{k:'feed',last,f:last};
+  const due=last.start+b.interval*MIN,at=Math.max(due,b.snooze||0);
+  if(now<due)return{k:'next',last,due,left:due-now};
+  if(now<at)return{k:'snz',last,due,left:at-now};
+  if(now<due+30*MIN)return{k:'due',last,due};
+  return{k:'over',last,due};
+}
+function pillText(s,now){
+  switch(s.k){case 'feed':return 'Feeding';case 'none':return 'No feeds yet';case 'next':return 'Next in '+durUp(s.left);case 'snz':return 'Snoozed · '+durUp(s.left);case 'due':return 'Due now';default:return 'Overdue · '+dur(now-s.due)}
+}
+const lastSide=id=>{const f=feedsOf(id).find(f=>f.kind==='breast'&&f.side);return f?f.side:null};
+function suggest(id){
+  const last=feedsOf(id)[0];
+  if(last&&last.kind==='bottle')return{kind:'bottle',side:null,milk:last.milk||'bm'};
+  const s=lastSide(id);
+  return{kind:'breast',side:s==='L'?'R':s==='R'?'L':s==='B'?'B':null,milk:null};
+}
+const sugLabel=s=>s.kind==='bottle'?(s.milk==='formula'?'Bottle · formula':'Bottle · breast milk'):s.side==='L'?'Left side next':s.side==='R'?'Right side next':s.side==='B'?'Both sides':'';
+const typeKey=f=>f.kind==='bottle'?(f.milk==='formula'?'formula':'bm'):'breast';
+const typeLabel=f=>f.kind==='bottle'?'Bottle'+(f.milk==='formula'?' · formula':f.milk==='bm'?' · breast milk':''):'Breast'+(f.side?' · '+SIDE[f.side]:'');
+
+/* ------------ storage: a copy on this phone, synced through the tf_* database functions ------------ */
+let saveT=0;
+function saveCache(){clearTimeout(saveT);saveT=0;if(S.key&&S.babies)setPref('cache',JSON.stringify({key:S.key,since:S.since,babies:S.babies,feeds:[...S.map.values()]}))}
+function saveSoon(){if(!saveT)saveT=setTimeout(saveCache,400)}
+function saveOutbox(){setPref('outbox',JSON.stringify({key:S.key,ops:S.outbox}))}
+function loadCache(){
+  S.map=new Map();S.babies=null;S.since=null;S.outbox=[];
+  const c=readJSON('cache');
+  if(c&&c.key===S.key&&c.babies&&typeof c.babies==='object'){
+    S.babies={};for(const k of['a','b'])if(c.babies[k])S.babies[k]=cleanBaby(k,c.babies[k]);
+    if(Array.isArray(c.feeds))for(const x of c.feeds){const f=x&&cleanFeed(x.id,x);if(f)S.map.set(f.id,f)}
+    S.since=typeof c.since==='string'?c.since:null;
+  }
+  const o=readJSON('outbox');if(o&&o.key===S.key&&Array.isArray(o.ops))S.outbox=o.ops.filter(x=>x&&x.id&&(x.op==='put'||x.op==='del'||x.op==='baby'));
+  FC=null;
+}
+let rq=false;
+function renderSoon(){if(!rq){rq=true;queueMicrotask(()=>{rq=false;render()})}}
+
+async function rpc(fn,args){
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),15000);
+  let r,tx;
+  try{r=await fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fn,args:args||{}}),signal:ctl.signal,cache:'no-store'});tx=await r.text()}
+  catch(e){const x=new Error('offline');x.net=true;throw x}
+  finally{clearTimeout(t)}
+  let d=null;try{d=tx?JSON.parse(tx):null}catch(e){}
+  if(!r.ok){const x=new Error(d&&d.message||'HTTP '+r.status);x.code=d&&d.message;x.net=!d||![400,409,422].includes(r.status);throw x}
+  return d;
+}
+function netDown(){if(S.net!=='off'){S.net='off';S.offSince=Date.now()}S.fails++;S.nextTry=Date.now()+Math.min(60e3,2e3*2**Math.min(S.fails,5));paintTop()}
+function netUp(){S.fails=0;if(S.net!=='ok'){S.net='ok';paintTop()}}
+
+/* every change goes in the outbox first, so nothing is lost offline */
+function enqueue(op){
+  const i=S.outbox.findIndex(o=>o.id===op.id&&(o.op==='baby')===(op.op==='baby'));
+  if(i<0)S.outbox.push(op);else S.outbox[i]=op.op==='baby'?{op:'baby',id:op.id,p:{...S.outbox[i].p,...op.p}}:op;
+  S.touched.set((op.op==='baby'?'baby:':'')+op.id,Date.now());
+  saveOutbox();saveSoon();FC=null;renderSoon();flush();
+}
+const fdoc=f=>({id:f.id,baby:f.baby,start:f.start,end:f.end==null?null:f.end,kind:f.kind,side:f.side||null,milk:f.milk||null,note:f.note||'',tandem:f.tandem||null});
+function putF(f){const c=cleanFeed(f.id,f);if(!c)return;S.map.set(c.id,c);enqueue({op:'put',id:c.id,p:fdoc(c)})}
+function delF(f){S.map.delete(f.id);enqueue({op:'del',id:f.id})}
+function bupd(id,patch){if(!S.babies)return;S.babies[id]=cleanBaby(id,{...(S.babies[id]||{}),...patch});enqueue({op:'baby',id,p:patch})}
+
+let flushing=null;
+function flush(){if(!flushing)flushing=doFlush().finally(()=>{flushing=null});return flushing}
+async function doFlush(){
+  if(!S.key||!S.cfg)return false;
+  let sent=false;
+  while(S.outbox.length){
+    const o=S.outbox[0];
+    paintSync();
+    try{
+      if(o.op==='put')await rpc('tf_put_feed',{p_key:S.key,p:o.p});
+      else if(o.op==='del')await rpc('tf_del_feed',{p_key:S.key,p_id:o.id});
+      else await rpc('tf_put_baby',{p_key:S.key,p:{...o.p,id:o.id}});
+    }catch(e){
+      if(e.code==='bad_key'){lostKey();return false}
+      if(e.net){netDown();return false}
+      if(S.outbox[0]===o)S.outbox.shift();
+      saveOutbox();S.since=null;S.nextTry=0;toast('A change couldn’t be saved, so the log is reloading.');continue;
+    }
+    if(S.outbox[0]===o)S.outbox.shift();
+    saveOutbox();sent=true;netUp();
+  }
+  paintSync();
+  return true;
+}
+
+let syncing=null,again=false;
+function syncSoon(){if(syncing){again=true;return syncing}syncing=doSync().catch(()=>{}).finally(()=>{syncing=null;if(again){again=false;syncSoon()}});return syncing}
+async function doSync(){
+  if(S.phase!=='ready'||!S.key||!S.cfg)return;
+  S.nextTry=Date.now()+10e3;
+  if(S.outbox.length&&!(await flush()))return;
+  const t0=Date.now(),key=S.key,full=!S.since||!S.babies;
+  let d;
+  try{d=await rpc('tf_sync',full?{p_key:key}:{p_key:key,p_since:S.since})}
+  catch(e){if(e.code==='bad_key')lostKey();else netDown();return}
+  if(key!==S.key||!d||typeof d.now!=='string')return;
+  netUp();merge(d,full,t0);S.since=d.now;saveSoon();renderSoon();
+}
+/* server rows win, except for changes made on this phone since the request went out */
+function merge(d,full,t0){
+  const pend=new Set(S.outbox.map(o=>(o.op==='baby'?'baby:':'')+o.id));
+  const keep=k=>pend.has(k)||(S.touched.get(k)||0)>=t0;
+  if(full){
+    const m=new Map();
+    for(const x of d.feeds||[])if(x&&!x.deleted){const f=cleanFeed(x.id,x);if(f)m.set(f.id,f)}
+    for(const k of new Set([...pend,...S.touched.keys()]))if(!k.startsWith('baby:')&&keep(k)){const f=S.map.get(k);if(f)m.set(k,f);else m.delete(k)}
+    S.map=m;
+  }else for(const x of d.feeds||[]){
+    if(!x||keep(String(x.id)))continue;
+    if(x.deleted)S.map.delete(String(x.id));else{const f=cleanFeed(x.id,x);if(f)S.map.set(f.id,f)}
+  }
+  const bs=full?{}:{...(S.babies||{})};
+  for(const x of d.babies||[])if(x&&(x.id==='a'||x.id==='b')&&!keep('baby:'+x.id))bs[x.id]=cleanBaby(x.id,x);
+  for(const id of['a','b'])if(keep('baby:'+id)&&S.babies&&S.babies[id])bs[id]=S.babies[id];
+  S.babies=bs;FC=null;
+  if(S.sheet&&S.sheet.mode==='edit'&&!S.map.has(S.sheet.orig.id))closeSheet();
+}
+
+/* undo + toast */
+function setUndo(label,fn){S.undo={fn,at:Date.now()};toast(label,true)}
+async function doUndo(){const u=S.undo;if(!u)return;S.undo=null;S.guard={};toast('Undone');await u.fn()}
+function toast(msg,undo){S.toast={msg,undo:!!undo};clearTimeout(S.toastT);S.toastT=setTimeout(()=>{S.toast=null;paintTop()},undo?10000:6000);paintTop()}
+function guard(k){const t=Date.now();if(S.guard[k]&&t-S.guard[k]<800)return true;S.guard[k]=t;return false}
+function closeNotes(){try{navigator.serviceWorker.getRegistration().then(r=>r&&r.getNotifications({tag:'feed-due'})).then(ns=>{if(ns)ns.forEach(n=>n.close())}).catch(()=>{})}catch(e){}}
+
+/* actions */
+const act={
+  start(id){
+    const b=S.babies&&S.babies[id];if(!b||guard('s'+id))return;
+    if(stat(b,Date.now()).k==='feed')return;
+    const f={id:nid(),baby:id,start:Date.now(),end:null,...suggest(id),note:'',tandem:null};
+    putF(f);closeNotes();setUndo('Started '+b.name+' · '+clock(f.start),()=>delF(f));
+  },
+  stop(fid){
+    const f=byId(fid);if(!f||f.end!=null||guard('x'+fid))return;
+    const n={...f,end:Math.max(Date.now(),f.start)};
+    putF(n);setUndo(bname(f.baby)+' fed '+dur(n.end-n.start),()=>putF(f));
+  },
+  both(){
+    const bs=babyList();if(bs.length<2||guard('both'))return;
+    const now=Date.now();if(bs.some(b=>stat(b,now).k==='feed'))return;
+    const t=Date.now(),tid=nid(),sa=suggest(bs[0].id);let sb=suggest(bs[1].id);
+    if(sa.kind==='breast'){sa.side=sa.side==='R'?'R':'L';sb={kind:'breast',side:sa.side==='L'?'R':'L',milk:null}}
+    const fa={id:nid(),baby:bs[0].id,start:t,end:null,...sa,note:'',tandem:tid},fb={id:nid(),baby:bs[1].id,start:t,end:null,...sb,note:'',tandem:tid};
+    putF(fa);putF(fb);closeNotes();setUndo('Started both · '+clock(t),()=>{delF(fa);delF(fb)});
+  },
+  stopBoth(){
+    if(guard('stopboth'))return;
+    const now=Date.now(),act2=babyList().map(b=>stat(b,now)).filter(s=>s.k==='feed').map(s=>s.f);
+    const done=act2.map(f=>({...f,end:Math.max(now,f.start)}));
+    done.forEach(putF);setUndo('Stopped both',()=>act2.forEach(putF));
+  },
+  type(fid,kind,v){
+    const f=byId(fid);if(!f)return;
+    const n={...f,kind,side:kind==='breast'?v:null,milk:kind==='bottle'?v:null};
+    if(n.side===f.side&&n.milk===f.milk&&n.kind===f.kind)return;
+    putF(n);setUndo(bname(f.baby)+': '+typeLabel(n),()=>putF(f));
+  },
+  note(fid,w){
+    const f=byId(fid);if(!f)return;
+    const parts=f.note?f.note.split(',').map(s=>s.trim()).filter(Boolean):[];
+    const i=parts.indexOf(w);if(i<0)parts.push(w);else parts.splice(i,1);
+    const n={...f,note:parts.join(', ')};putF(n);setUndo('Note: '+(n.note||'cleared'),()=>putF(f));
+  },
+  earlier(fid){
+    const f=byId(fid);if(!f)return;
+    const n={...f,start:f.start-5*MIN};putF(n);setUndo('Start moved to '+clock(n.start),()=>putF(f));
+  },
+  snooze(id){
+    const b=S.babies[id];if(!b)return;
+    const prev=b.snooze==null?null:b.snooze,until=Date.now()+15*MIN;
+    bupd(id,{snooze:until});closeNotes();setUndo('Snoozed '+b.name+' until '+clock(until),()=>bupd(id,{snooze:prev}));
+  },
+  ivl(id,d){const b=S.babies[id];if(!b)return;const v=Math.min(240,Math.max(120,b.interval+d));if(v!==b.interval)bupd(id,{interval:v})},
+  color(id,c){const b=S.babies[id];if(b&&CSET.includes(c)&&b.color!==c)bupd(id,{color:c})}
+};
+
+/* night mode: auto 8pm–7am, with a one-tap override until the next switch */
+function isNight(){
+  const m=pref('night','auto');if(m==='on')return true;if(m==='off')return false;
+  if(+pref('nightUntil','0')>Date.now())return pref('nightOv','0')==='1';
+  const h=new Date().getHours();return h>=20||h<7;
+}
+function nextSwitch(){const d=new Date(),h=d.getHours(),t=new Date(d);if(h>=7&&h<20)t.setHours(20,0,0,0);else{if(h>=20)t.setDate(t.getDate()+1);t.setHours(7,0,0,0)}return t.getTime()}
+function applyNight(){
+  const on=isNight();D.documentElement.classList.toggle('night',on);$('#nightBtn').setAttribute('aria-pressed',on);
+  const m=D.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(D.documentElement).getPropertyValue('--bg').trim()||'#faf8f5';
+}
+function toggleNight(){
+  const on=!isNight();
+  if(pref('night','auto')==='auto'){setPref('nightUntil',String(nextSwitch()));setPref('nightOv',on?'1':'0')}else setPref('night',on?'on':'off');
+  applyNight();toast(on?'Night mode on':'Night mode off');
+}
+
+/* gentle chime when a feed comes due (only while the app is open on screen) */
+function unlockAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume()}catch(e){}}
+function chime(){
+  if(!AC)return;
+  try{const t=AC.currentTime;[659,880].forEach((fq,i)=>{const o=AC.createOscillator(),g=AC.createGain(),s=t+i*.32;o.type='sine';o.frequency.value=fq;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.16,s+.03);g.gain.exponentialRampToValueAtTime(.001,s+.9);o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+1)})}catch(e){}
+}
+
+/* ------------ this phone: reminders, install, invite link ------------ */
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
+const swReg=()=>withTimeout(navigator.serviceWorker.register('/sw.js').then(()=>navigator.serviceWorker.ready),10000);
+const b64u=s=>{const b=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+function sameKey(sub){try{const a=new Uint8Array(sub.options.applicationServerKey),b=b64u(S.cfg.vapid);return a.length===b.length&&a.every((x,i)=>x===b[i])}catch(e){return true}}
+async function subscribe(){
+  const reg=await swReg();let sub=await reg.pushManager.getSubscription();
+  if(sub&&!sameKey(sub)){await sub.unsubscribe();sub=null}
+  return sub||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(S.cfg.vapid)});
+}
+function saveSub(sub){const j=sub.toJSON();return rpc('tf_put_sub',{p_key:S.key,p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth})}
+async function refreshPush(){
+  if(!pushOK())S.push=IOS&&!STANDALONE?'ios':'none';
+  else if(!S.cfg||!S.cfg.vapid)S.push='noserver';
+  else if(Notification.permission==='denied')S.push='denied';
+  else{
+    let sub=null;try{sub=await (await swReg()).pushManager.getSubscription()}catch(e){}
+    if(sub&&!sameKey(sub))sub=null;
+    if(!sub&&Notification.permission==='granted'&&pref('push','0')==='1'){try{sub=await subscribe()}catch(e){}}
+    S.push=sub&&Notification.permission==='granted'?'on':'off';
+    if(sub)saveSub(sub).catch(()=>{});
+  }
+  renderSoon();
+}
+async function pushOn(){
+  if(!pushOK()||!S.cfg||!S.cfg.vapid||S.push==='busy')return;
+  S.push='busy';renderView();
+  try{
+    const p=await Notification.requestPermission();
+    if(p!=='granted'){S.push=p==='denied'?'denied':'off';renderView();return}
+    const sub=await subscribe();await saveSub(sub);setPref('push','1');S.push='on';toast('Reminders are on for this phone');
+  }catch(e){S.push='off';toast(e&&e.net?'No connection. Try again in a moment.':'Couldn’t turn on reminders on this phone.')}
+  renderView();
+}
+async function pushOff(){
+  S.push='busy';renderView();
+  try{const sub=await (await swReg()).pushManager.getSubscription();if(sub){const ep=sub.endpoint;await sub.unsubscribe();rpc('tf_del_sub',{p_key:S.key,p_endpoint:ep}).catch(()=>{})}}catch(e){}
+  setPref('push','0');S.push='off';toast('Reminders are off for this phone');renderView();
+}
+async function pushTest(){
+  try{
+    const sub=await (await swReg()).pushManager.getSubscription();
+    if(!sub){S.push='off';renderView();return}
+    await saveSub(sub);
+    const r=await fetch('/api/test-push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:S.key,endpoint:sub.endpoint})});
+    toast(r.ok?'Test sent. It should arrive in a few seconds.':'The test didn’t send. Turn reminders off and on again.');
+  }catch(e){toast('The test didn’t send. Check the connection.')}
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.inst=e;renderSoon()});
+addEventListener('appinstalled',()=>{S.inst=null;toast('Installed');renderSoon()});
+async function install(){const e=S.inst;if(!e)return;S.inst=null;try{await e.prompt()}catch(x){}renderView()}
+const familyLink=()=>location.origin+'/?join='+S.key;
+function copyText(t,ok){try{navigator.clipboard.writeText(t).then(()=>toast(ok),()=>toast('Copying was blocked. Press and hold the link to copy it.'))}catch(e){toast('Copying was blocked. Press and hold the link to copy it.')}}
+async function shareLink(){
+  const url=familyLink();
+  if(navigator.share){try{await navigator.share({title:'Twin feeds',text:'Our feed log for the twins. Open this link on your phone:',url});setPref('shared','1');renderView();return}catch(e){if(e&&e.name==='AbortError')return}}
+  copyText(url,'Link copied. Send it to the other parent.');setPref('shared','1');renderView();
+}
+function keepLink(){
+  // Keep the family link in the address bar: an iPhone or iPad Home Screen app starts from it.
+  try{const u=new URL(location.href);if(u.searchParams.get('join')!==S.key){history.replaceState(null,'','/?join='+S.key+location.hash)}}catch(e){}
+  const l=$('#mf');if(l)l.href='/api/manifest?join='+S.key;
+}
+
+/* ------------ rendering ------------ */
+const editing=()=>{const a=D.activeElement;return!!(a&&$('#view').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))};
+const blurView=()=>{const a=D.activeElement;if(a&&$('#view').contains(a)&&a.blur)a.blur()};
+function paintSync(){
+  const el=$('#sync');let t,ok=false;const n=S.outbox.length;
+  if(S.net==='off')t=n?'Offline · '+n+' to send':'Offline';
+  else if(n)t='Saving…';
+  else if(S.net==='ok'){t='Synced';ok=true}
+  else t='Connecting…';
+  el.className='sync'+(ok?' ok':'');el.lastChild.textContent=t;
+}
+function paintTop(){
+  D.body.classList.toggle('pre',S.phase!=='ready');
+  const t=S.toast,el=$('#toast');
+  el.hidden=!t;
+  el.innerHTML=t?'<span>'+esc(t.msg)+'</span>'+(t.undo&&S.undo?'<button data-a="undo">Undo</button>':''):'';
+  $('#undoBtn').hidden=!(S.undo&&Date.now()-S.undo.at<5*MIN)||!!(t&&t.undo);
+  const bn=$('#banner'),n=S.outbox.length,stale=S.phase==='ready'&&S.net==='off'&&n>0&&Date.now()-S.offSince>2*MIN;
+  bn.hidden=!stale;
+  bn.textContent=stale?'Offline. '+n+(n===1?' change is':' changes are')+' saved on this phone and will sync when the connection is back.':'';
+  for(const a of D.querySelectorAll('.tabs a'))a.toggleAttribute('aria-current',a.dataset.v===S.view),a.dataset.v===S.view&&a.setAttribute('aria-current','page');
+  const ob=$('#optBtn');if(S.view==='options')ob.setAttribute('aria-current','page');else ob.removeAttribute('aria-current');
+  const bs=babyList();
+  if(bs[0])D.documentElement.style.setProperty('--ca',bs[0].color);
+  if(bs[1])D.documentElement.style.setProperty('--cb',bs[1].color);
+  paintSync();
+}
+function render(){paintTop();renderView()}
+function renderView(){
+  if(editing()){S.dirty=true;return}
+  S.dirty=false;
+  const v=$('#view');
+  if(S.phase==='boot'){v.innerHTML=msg('Opening the feed log…','');return}
+  if(S.phase==='noconfig'){v.innerHTML=msg('Almost ready','Twin feeds isn’t connected to its database yet. In Vercel, connect a Neon database to this project (Storage), then redeploy.');return}
+  if(S.phase==='offline'){v.innerHTML=msg('Can’t reach Twin feeds','Check the connection, then try again.')+'<p class="foot"><button class="chip" data-a="retry">Try again</button></p>';return}
+  if(S.phase==='create'){v.innerHTML=createHTML();return}
+  if(S.phase==='join'){v.innerHTML=joinHTML();return}
+  if(!S.babies){v.innerHTML=msg(S.net==='off'?'Can’t reach the feed log':'Opening the feed log…',S.net==='off'?'Check the connection. Twin feeds keeps trying.':'');return}
+  if(!babyList().length){v.innerHTML=setupHTML();return}
+  if(S.view==='timeline'){v.innerHTML=timelineHTML();mountTL()}
+  else if(S.view==='history')v.innerHTML=historyHTML();
+  else if(S.view==='summary')v.innerHTML=summaryHTML();
+  else if(S.view==='options')v.innerHTML=optionsHTML();
+  else v.innerHTML=homeHTML();
+}
+const msg=(h,p)=>'<div class="msg"><h2>'+esc(h)+'</h2>'+(p?'<p class="small">'+esc(p)+'</p>':'')+'</div>';
+
+function dialP(b,s,now){return s.last?Math.min(1,Math.max(0,(now-s.last.start)/(b.interval*MIN))):0}
+const CIRC=2*Math.PI*46;
+function cardHTML(b,now){
+  const s=stat(b,now);S.shownK[b.id]=s.k;
+  const st='style="--c:'+b.color+'"';
+  const head='<div class="head"><span class="dot"></span><div><div class="name">'+esc(b.name)+'</div>'+(b.born?'<div class="small">'+esc(age(b.born))+'</div>':'')+'</div><span class="pill" data-p="'+b.id+'">'+pillText(s,now)+'</span></div>';
+  if(s.k==='feed'){
+    const f=s.f,ch=(kind,v,l)=>'<button class="chip" data-a="type" data-f="'+f.id+'" data-k="'+kind+'" data-v="'+v+'" aria-pressed="'+(f.kind===kind&&(kind==='breast'?f.side===v:f.milk===v))+'">'+l+'</button>';
+    const notes=f.note?f.note.split(',').map(x=>x.trim()):[];
+    return '<article class="card feeding" '+st+'>'+head+
+      '<div class="live"><div><div class="timer" data-t="'+f.id+'">'+tmr(now-f.start)+'</div><div class="row small">Started '+clock(f.start)+'<button class="lnk" data-a="earlier" data-f="'+f.id+'">Started earlier? −5 min</button></div></div><button class="go neutral" data-a="stop" data-f="'+f.id+'">Stop</button></div>'+
+      '<div class="grp"><span class="gl">Breast</span><div class="row">'+ch('breast','L','Left')+ch('breast','R','Right')+ch('breast','B','Both')+'</div></div>'+
+      '<div class="grp"><span class="gl">Bottle</span><div class="row">'+ch('bottle','bm','Breast milk')+ch('bottle','formula','Formula')+'</div></div>'+
+      '<div class="grp"><span class="gl">Note</span><div class="row">'+NOTES.map(w=>'<button class="chip sm" data-a="note" data-f="'+f.id+'" data-v="'+w+'" aria-pressed="'+notes.includes(w)+'">'+w+'</button>').join('')+'<button class="chip sm" data-a="edit" data-f="'+f.id+'">Edit…</button></div></div></article>';
+  }
+  const sg=suggest(b.id),sl=sugLabel(sg),ls=lastSide(b.id),p=dialP(b,s,now),L=s.last;
+  return '<article class="card '+s.k+'" '+st+'>'+head+
+    '<div class="mid"><div class="dial" aria-hidden="true"><svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="46" class="trk"/><circle cx="56" cy="56" r="46" class="arc" data-d="'+b.id+'" stroke-dasharray="'+CIRC.toFixed(1)+'" stroke-dashoffset="'+(CIRC*(1-p)).toFixed(1)+'"/></svg>'+
+    '<div class="lbl"><div class="big" data-e="'+b.id+'">'+(L?dur(now-L.start):'–')+'</div><div class="small">'+(L?'since last':'no feeds')+'</div></div></div>'+
+    '<div class="facts">'+(L?'<div><b>Last</b> '+clock(L.start)+' · '+esc(typeLabel(L))+(L.end!=null?' · '+dur(L.end-L.start):'')+'</div><div><b>Due</b> '+clock(s.due)+'</div>':'<div>No feeds logged yet.</div>')+
+    (ls?'<div class="small">Last breast side: '+SIDE[ls]+'</div>':'')+'</div></div>'+
+    '<div class="acts2"><button class="go" data-a="start" data-b="'+b.id+'">Start feed'+(sl?'<small>'+sl+'</small>':'')+'</button>'+(s.k==='due'||s.k==='over'?'<button class="chip snz" data-a="snooze" data-b="'+b.id+'">Snooze<br>15 min</button>':'')+'</div></article>';
+}
+function todoHTML(){
+  if(pref('todo','1')==='0')return '';
+  const rows=[];
+  if(pref('shared','0')!=='1')rows.push(['Add the other parent’s phone','Send them the family link and they’re in. No accounts.','<button class="chip" data-a="share">Share link</button>']);
+  if(S.push==='off')rows.push(['Reminders on this phone','A notification when a feed is due, even with the phone locked.','<button class="chip" data-a="pushon">Turn on</button>']);
+  else if(S.push==='ios')rows.push(['Add Twin feeds to the Home Screen','Tap the Share button, then Add to Home Screen. Open it from there to turn on reminders.','']);
+  if(S.inst)rows.push(['Install the app','Opens in one tap, full screen.','<button class="chip" data-a="install">Install</button>']);
+  if(!rows.length)return '';
+  return '<section class="panel todo"><div class="hd2"><h2>Finish setting up</h2><button class="lnk" data-a="todo">Hide</button></div>'+rows.map(r=>'<div class="t"><div><b>'+r[0]+'</b><span class="small">'+r[1]+'</span></div>'+r[2]+'</div>').join('')+'</section>';
+}
+function homeHTML(){
+  const bs=babyList(),now=Date.now();
+  let h=todoHTML()+'<div class="cards">'+bs.map(b=>cardHTML(b,now)).join('')+'</div>';
+  if(bs.length===2){
+    const ks=bs.map(b=>S.shownK[b.id]);
+    if(!ks.includes('feed'))h+='<button class="both" data-a="both">Start both together</button>';
+    else if(ks.every(k=>k==='feed'))h+='<button class="both" data-a="stopBoth">Stop both</button>';
+  }
+  return h+'<p class="foot"><button class="chip" data-a="add">Forgot one? Add a past feed</button></p><p class="small foot">The next feed counts from the start of the last one. Overdue 30 min after it’s due.</p>';
+}
+
+/* timeline */
+function timelineHTML(){
+  return '<div class="stack"><section class="panel"><div><h2>Last 24 hours</h2><p class="small">One row per baby. Each block is a feed, coloured by type. Tap a block for details.</p></div>'+
+    '<div class="fig" id="tl"><svg role="img" aria-label="Feeds in the last 24 hours"></svg></div>'+
+    '<div class="legend"><span><i style="background:var(--t1)"></i>Breast</span><span><i style="background:var(--t2)"></i>Bottle · breast milk</span><span><i style="background:var(--t3)"></i>Bottle · formula</span></div>'+
+    '<div class="selrow" id="tlsel">'+selHTML()+'</div></section>'+
+    '<section class="panel">'+syncHTML()+'</section></div>';
+}
+function selHTML(){
+  const f=S.sel&&byId(S.sel);
+  if(!f)return '<span class="small">Tap a block to see that feed.</span>';
+  const e=f.end==null?Date.now():f.end;
+  return '<span class="dot" style="--c:'+bcolor(f.baby)+'"></span><b>'+esc(bname(f.baby))+'</b><span>'+clock(f.start)+'–'+(f.end==null?'now':clock(f.end))+' · '+dur(e-f.start)+' · '+esc(typeLabel(f))+(f.note?' · '+esc(f.note):'')+'</span><button class="chip sm" data-a="edit" data-f="'+f.id+'">Edit</button>';
+}
+function syncHTML(){
+  const bs=babyList();if(bs.length<2)return '<p class="small">Add a second baby to compare rhythms.</p>';
+  const t0=Date.now()-DAY,fa=feedsOf(bs[0].id).filter(f=>f.start>=t0),fb=feedsOf(bs[1].id).filter(f=>f.start>=t0);
+  if(!fa.length||!fb.length)return '<h2>In sync?</h2><p class="small">Log feeds for both twins to see how closely they line up.</p>';
+  let n=0;for(const f of fa)if(fb.some(g=>Math.abs(g.start-f.start)<=20*MIN))n++;
+  return '<h2>In sync?</h2><p>'+n+' of '+esc(bs[0].name)+'’s '+fa.length+' feeds started within 20 minutes of one of '+esc(bs[1].name)+'’s ('+fb.length+' feeds).</p>';
+}
+function mountTL(){const box=$('#tl');if(!box)return;if(RO)RO.disconnect();RO=new ResizeObserver(()=>drawTL());RO.observe(box);drawTL()}
+function drawTL(){
+  const box=$('#tl');if(!box)return;
+  const s=box.querySelector('svg'),W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
+  const now=Date.now(),t0=now-DAY,bs=babyList(),narrow=W<520;
+  const Lp=narrow?66:96,Rp=10,T=4,lane=58,axisY=T+bs.length*lane+4;
+  box.style.height=(axisY+26)+'px';
+  const x=t=>Lp+(t-t0)/DAY*(W-Lp-Rp);
+  let g='',hits='';
+  const step=narrow?6:3,d=new Date(t0);d.setMinutes(0,0,0);
+  for(let t=d.getTime()+HOUR;t<=now;t+=HOUR){
+    const hr=new Date(t).getHours();if(hr%step)continue;
+    const X=x(t).toFixed(1);
+    g+='<line x1="'+X+'" x2="'+X+'" y1="'+T+'" y2="'+axisY+'" class="gr"/><text x="'+X+'" y="'+(axisY+18)+'" class="ax" text-anchor="middle">'+esc(hr===0?fWd.format(t):fHour.format(t))+'</text>';
+  }
+  bs.forEach((b,i)=>{
+    const y=T+i*lane,list=feedsOf(b.id).filter(f=>(f.end==null?now:f.end)>=t0&&f.start<=now);
+    const nm=b.name.length>(narrow?8:12)?b.name.slice(0,narrow?7:11)+'…':b.name;
+    g+='<circle cx="6" cy="'+(y+21)+'" r="5" fill="'+b.color+'"/><text x="17" y="'+(y+26)+'" class="nm">'+esc(nm)+'</text><text x="17" y="'+(y+44)+'" class="cnt">'+list.filter(f=>f.start>=t0).length+' feeds</text>';
+    g+='<rect x="'+Lp+'" y="'+(y+15)+'" width="'+(W-Lp-Rp)+'" height="28" rx="6" class="lane"/>';
+    for(const f of list){
+      const x1=x(Math.max(f.start,t0)),x2=x(Math.min(f.end==null?now:f.end,now)),w=Math.max(4,x2-x1);
+      g+='<rect x="'+x1.toFixed(1)+'" y="'+(y+17)+'" width="'+w.toFixed(1)+'" height="24" rx="4" class="fb '+typeKey(f)+(f.end==null?' lv':'')+(S.sel===f.id?' sel':'')+'"/>';
+      const hw=Math.max(w,24);
+      hits+='<rect x="'+(x1+w/2-hw/2).toFixed(1)+'" y="'+(y+9)+'" width="'+hw.toFixed(1)+'" height="40" class="hit" data-a="tsel" data-f="'+esc(f.id)+'"><title>'+esc(b.name+' · '+clock(f.start)+' · '+typeLabel(f))+'</title></rect>';
+    }
+  });
+  const nx=x(now).toFixed(1);
+  g+='<line x1="'+nx+'" x2="'+nx+'" y1="'+T+'" y2="'+axisY+'" class="nowl"/>';
+  s.setAttribute('viewBox','0 0 '+W+' '+(axisY+26));
+  s.innerHTML=g+hits;
+}
+
+/* summary */
+function daySum(id,ds){
+  const de=addDays(ds,1),now=Date.now(),all=feedsOf(id).slice().reverse(),inDay=[],gaps=[];
+  all.forEach((f,i)=>{if(f.start>=ds&&f.start<de){inDay.push(f);if(i>0)gaps.push(f.start-all[i-1].start)}});
+  const total=inDay.reduce((a,f)=>a+((f.end==null?now:f.end)-f.start),0);
+  return{n:inDay.length,total,longest:gaps.length?Math.max(...gaps):null,avg:gaps.length?gaps.reduce((a,b)=>a+b,0)/gaps.length:null,breast:inDay.filter(f=>f.kind==='breast').length,bm:inDay.filter(f=>typeKey(f)==='bm').length,formula:inDay.filter(f=>typeKey(f)==='formula').length};
+}
+function summaryHTML(){
+  const today=day0(Date.now()),bs=babyList();
+  const born=bs.map(b=>b.born).filter(Boolean).sort()[0];
+  const oldest=feeds().length?day0(feeds()[feeds().length-1].start):today;
+  let first=born?Math.min(oldest,(m=>new Date(+m[1],m[2]-1,+m[3]).getTime())(/^(\d{4})-(\d\d)-(\d\d)$/.exec(born))):oldest;
+  first=Math.max(first,addDays(today,-13));
+  if(!S.sumDay||S.sumDay>today||S.sumDay<first)S.sumDay=today;
+  let chips='';for(let d=today;d>=first;d=addDays(d,-1))chips+='<button class="chip" data-a="sday" data-v="'+d+'" aria-pressed="'+(d===S.sumDay)+'">'+esc(dayLabel(d))+'</button>';
+  const tile=(k,v)=>'<div class="tile"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';
+  return '<div class="stack"><div class="days" role="group" aria-label="Day">'+chips+'</div>'+bs.map(b=>{
+    const s=daySum(b.id,S.sumDay);
+    const mix=[s.breast&&('Breast '+s.breast),s.bm&&('Bottle · breast milk '+s.bm),s.formula&&('Bottle · formula '+s.formula)].filter(Boolean).join(' · ');
+    return '<section class="panel" style="--c:'+b.color+'"><div class="head"><span class="dot"></span><h2>'+esc(b.name)+'</h2><span class="small" style="margin-left:auto">'+esc(dayLabel(S.sumDay))+'</span></div>'+
+      '<div class="tiles">'+tile('Feeds',s.n)+tile('Feeding time',s.n?dur(s.total):'–')+tile('Longest gap',s.longest==null?'–':dur(s.longest))+tile('Average interval',s.avg==null?'–':dur(s.avg))+'</div>'+
+      '<p class="small">'+(mix||'No feeds logged on this day.')+'</p></section>';
+  }).join('')+'<p class="small">Gaps and intervals are measured from the start of one feed to the start of the next.</p></div>';
+}
+
+/* history */
+function historyHTML(){
+  const bs=babyList(),now=Date.now();
+  let fs=feeds();if(S.hist!=='all')fs=fs.filter(f=>f.baby===S.hist);
+  const tools='<div class="bar2"><div class="row" role="group" aria-label="Show">'+[['all','All']].concat(bs.map(b=>[b.id,b.name])).map(([k,l])=>'<button class="chip sm" data-a="hist" data-v="'+k+'" aria-pressed="'+(S.hist===k)+'">'+esc(l)+'</button>').join('')+'</div><button class="chip" data-a="add">Add a feed</button></div>';
+  if(!fs.length)return tools+'<div class="empty"><h2>No feeds yet</h2><p class="small">Start a feed on the Now tab, or add one you forgot.</p></div>';
+  let h=tools,cur=-1,open=false,shown=0;
+  const ends=new Set(bs.map(b=>{const l=feedsOf(b.id)[0];return l&&l.id})),per=new Map();
+  for(const f of fs){const d=day0(f.start);per.set(d,(per.get(d)||0)+1)}
+  const limit=S.histAll?-Infinity:addDays(day0(now),-13);
+  for(const f of fs){
+    const d=day0(f.start);
+    if(d<limit&&shown&&d!==cur)break;
+    if(d!==cur){if(open)h+='</ul>';cur=d;open=true;const n=per.get(d);h+='<h3 class="dh">'+esc(dayLabel(d))+'<span class="small">'+n+(n===1?' feed':' feeds')+'</span></h3><ul class="hl">'}
+    shown++;
+    const stale=f.end==null&&!ends.has(f.id);
+    h+='<li><button class="hrow" data-a="edit" data-f="'+esc(f.id)+'"><span class="ht">'+clock(f.start)+'<small>'+(f.end!=null?'– '+clock(f.end):stale?'no end time':'feeding')+'</small></span>'+
+      '<span class="hm"><span class="hn"><span class="dot" style="--c:'+bcolor(f.baby)+'"></span>'+esc(bname(f.baby))+'</span><span class="small">'+esc(typeLabel(f))+(f.tandem?' · together':'')+(f.note?' · '+esc(f.note):'')+'</span></span>'+
+      '<span class="hd"'+(f.end==null&&!stale?' data-ld="'+esc(f.id)+'"':'')+'>'+(stale?'fix':dur((f.end==null?now:f.end)-f.start))+'</span></button></li>';
+  }
+  if(open)h+='</ul>';
+  if(shown<fs.length)h+='<p style="text-align:center;margin-top:16px"><button class="chip" data-a="older">Show older feeds</button></p>';
+  return h;
+}
+
+/* options */
+function pushHTML(){
+  const p=S.push;
+  const lead='<p class="small">A notification on this phone when a feed is due, and again at 30 minutes overdue. Works with the phone locked. Each phone turns it on for itself.</p>';
+  if(p==='on')return lead+'<p class="state"><i></i>Reminders are on for this phone</p><div class="row"><button class="chip" data-a="pushtest">Send a test</button><button class="chip" data-a="pushoff">Turn off</button></div>';
+  if(p==='busy')return lead+'<p class="small">One moment…</p>';
+  if(p==='off')return lead+'<div class="row"><button class="chip" data-a="pushon">Turn on reminders</button></div>';
+  if(p==='denied')return lead+'<p>Notifications are blocked for Twin feeds. Allow them in this phone’s settings, then come back here.</p>';
+  if(p==='ios')return lead+'<p>On iPhone and iPad, reminders work once Twin feeds is on the Home Screen: tap the Share button, then <b>Add to Home Screen</b>, and open Twin feeds from there.</p>';
+  if(p==='noserver')return lead+'<p>Reminders aren’t set up on the server yet (the VAPID keys are missing).</p>';
+  if(p==='none')return lead+'<p>This browser can’t show reminders. Use Chrome on Android, or Safari on iPhone and iPad.</p>';
+  return lead;
+}
+function optionsHTML(){
+  const bs=babyList(),nm=pref('night','auto'),ch=pref('chime','0')==='1';
+  const csvBtns='<button class="chip" data-a="csv">Download CSV</button>'+(canShareFiles()?'<button class="chip" data-a="sharecsv">Share CSV</button>':'')+'<button class="chip" data-a="copycsv">Copy as CSV</button>';
+  return '<div class="stack">'+bs.map(b=>'<section class="panel" style="--c:'+b.color+'"><div class="head"><span class="dot"></span><h2>'+esc(b.name)+'</h2></div>'+
+    '<label class="fld"><span class="gl">Name</span><input type="text" data-in="name" data-b="'+b.id+'" value="'+esc(b.name)+'" maxlength="40" autocomplete="off"></label>'+
+    '<div class="fld"><span class="gl">Colour</span><div class="row">'+COLORS.map(([c,n])=>'<button class="swatch" style="--c:'+c+'" data-a="color" data-b="'+b.id+'" data-v="'+c+'" aria-label="'+n+'" aria-pressed="'+(b.color===c)+'"></button>').join('')+'</div></div>'+
+    '<div class="fld"><span class="gl">Feed every (from the start of the last feed)</span><div class="row"><button class="chip" data-a="ivl" data-b="'+b.id+'" data-v="-15" aria-label="15 minutes less">−</button><span class="ivl">'+ivl(b.interval)+'</span><button class="chip" data-a="ivl" data-b="'+b.id+'" data-v="15" aria-label="15 minutes more">+</button></div></div>'+
+    '<label class="fld"><span class="gl">Born</span><input type="date" data-in="born" data-b="'+b.id+'" value="'+esc(b.born)+'"></label></section>').join('')+
+    '<section class="panel"><h2>Reminders</h2>'+pushHTML()+'</section>'+
+    '<section class="panel"><h2>The other parent’s phone</h2><p class="small">Open this link on the other phone. It shares the whole log, so only send it to family.</p><label class="fld"><span class="gl">Family link</span><input type="text" readonly value="'+esc(familyLink())+'" data-sel="1"></label><div class="row"><button class="chip" data-a="share">Share link</button><button class="chip" data-a="copylink">Copy link</button></div></section>'+
+    (S.inst?'<section class="panel"><h2>Install</h2><p class="small">Put Twin feeds on the home screen so it opens in one tap, full screen.</p><div class="row"><button class="chip" data-a="install">Install the app</button></div></section>':
+      IOS&&!STANDALONE?'<section class="panel"><h2>Add to Home Screen</h2><p class="small">Tap the Share button, then Add to Home Screen. Twin feeds then opens in one tap, full screen, and can send reminders.</p></section>':'')+
+    '<section class="panel"><h2>Night mode</h2><p class="small">Warm, dim colours for night feeds. The moon button at the top switches it on or off until the next change.</p><div class="row">'+[['auto','Auto, 8pm–7am'],['on','Always'],['off','Never']].map(([k,l])=>'<button class="chip" data-a="nmode" data-v="'+k+'" aria-pressed="'+(nm===k)+'">'+l+'</button>').join('')+'</div></section>'+
+    '<section class="panel"><h2>Chime when a feed is due</h2><p class="small">A soft chime on this phone when a feed comes due while Twin feeds is open on screen. Reminders above work with the phone locked.</p><div class="row"><button class="chip" data-a="chime" aria-pressed="'+ch+'">'+(ch?'Chime is on':'Chime is off')+'</button></div></section>'+
+    '<section class="panel"><h2>Export</h2><p class="small">Every feed as a spreadsheet file, for the midwife or health visitor.</p><div class="row">'+csvBtns+'</div></section></div>';
+}
+function canShareFiles(){try{return!!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.csv',{type:'text/csv'})]}))}catch(e){return false}}
+function csv(){
+  const q=v=>{let s=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return/[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const rows=[['Date','Baby','Start','End','Duration (min)','Type','Side or milk','Note','Fed together']];
+  for(const f of feeds().slice().reverse())rows.push([ymd(f.start),bname(f.baby),hm(f.start),f.end==null?'':hm(f.end),f.end==null?'':Math.round((f.end-f.start)/MIN),f.kind==='bottle'?'Bottle':'Breast',f.kind==='bottle'?(f.milk==='formula'?'Formula':f.milk==='bm'?'Breast milk':''):(f.side?SIDE[f.side]:''),f.note,f.tandem?'yes':'']);
+  return rows.map(r=>r.map(q).join(',')).join('\r\n')+'\r\n';
+}
+const csvName=()=>'twin-feeds-'+ymd(Date.now())+'.csv';
+function downloadCsv(){
+  const u=URL.createObjectURL(new Blob(['﻿'+csv()],{type:'text/csv;charset=utf-8'})),a=D.createElement('a');
+  a.href=u;a.download=csvName();D.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);
+}
+async function shareCsv(){try{await navigator.share({files:[new File(['﻿'+csv()],csvName(),{type:'text/csv'})],title:'Twin feeds'})}catch(e){if(!e||e.name!=='AbortError')toast('Couldn’t share the file. Try Download CSV.')}}
+function copyCsv(){const n=feeds().length;copyText(csv(),'Copied '+n+' feeds as CSV')}
+
+/* first run */
+function createHTML(){
+  return '<section class="setup"><h1>Twin feeds</h1><p>Set up the shared feed log. You’ll name the twins next, then send a link to the other parent’s phone. No accounts or passwords.</p>'+
+    '<button class="go neutral" data-a="create"'+(S.busy?' disabled':'')+'>'+(S.busy?'Setting up…':'Set up the feed log')+'</button></section>';
+}
+function joinHTML(){
+  return '<section class="setup"><h1>Join the feed log</h1><p>Open the family link from the other parent’s phone on this phone, or paste it here.</p>'+
+    '<label class="fld"><span class="gl">Family link</span><input type="text" id="joinIn" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…/?join=…"></label>'+
+    '<p class="err" role="alert">'+esc(S.joinErr)+'</p>'+
+    '<button class="go neutral" data-a="join"'+(S.busy?' disabled':'')+'>'+(S.busy?'Checking…':'Join')+'</button>'+
+    '<p class="small">Setting up for the first time? Whoever set up Twin feeds has the first family link.</p></section>';
+}
+function setupHTML(){
+  return '<section class="setup"><h1>Name the twins</h1><p>Each baby gets a colour and a big button. You can change these later.</p>'+
+    ['a','b'].map((k,i)=>'<div class="card" style="--c:'+CSET[i]+'" data-sc="'+k+'"><label class="fld"><span class="gl">'+(i?'Second':'First')+' twin</span><input type="text" id="su-'+k+'" maxlength="40" placeholder="'+(i?'Twin B':'Twin A')+'" autocomplete="off"></label><div class="row">'+COLORS.map(([c,n])=>'<button class="swatch" style="--c:'+c+'" data-a="sucol" data-v="'+c+'" aria-label="'+n+'" aria-pressed="'+(c===CSET[i])+'"></button>').join('')+'</div></div>').join('')+
+    '<label class="fld"><span class="gl">Born</span><input type="date" id="su-born" max="'+ymd(Date.now())+'"></label>'+
+    '<button class="go neutral" data-a="setup">Start tracking</button></section>';
+}
+function doSetup(){
+  if(!S.babies||babyList().length)return;
+  const bornIn=$('#su-born').value,born=/^\d{4}-\d\d-\d\d$/.test(bornIn)?bornIn:'';
+  const vals=['a','b'].map((k,i)=>{
+    const card=D.querySelector('[data-sc="'+k+'"]'),sel=card.querySelector('.swatch[aria-pressed="true"]');
+    return[k,{name:$('#su-'+k).value.trim().slice(0,40)||(i?'Twin B':'Twin A'),color:sel?sel.dataset.v:CSET[i],interval:180,snooze:null,born,order:i}];
+  });
+  blurView();
+  vals.forEach(([k,v])=>bupd(k,v));
+}
+
+/* add / edit sheet */
+function openSheet(mode,f,bid){
+  const now=Date.now();
+  if(mode==='edit'){if(!f)return;S.sheet={mode,orig:f,both:false,d:{...f}}}
+  else{const id=bid||(babyList()[0]||{}).id||'a',st=Math.floor((now-25*MIN)/(5*MIN))*5*MIN;S.sheet={mode,orig:null,both:false,d:{id:nid(),baby:id,start:st,end:st+20*MIN,...suggest(id),note:'',tandem:null}}}
+  paintSheet();
+  const sh=$('#sheet');sh.hidden=false;
+  const h=sh.querySelector('h2');h&&h.focus&&h.focus();
+}
+function closeSheet(){S.sheet=null;$('#sheet').hidden=true;$('#sheet').innerHTML=''}
+function readSheet(){
+  const d=S.sheet.d,s=$('#shS'),e=$('#shE'),n=$('#shN');
+  if(s)d.start=fromIn(s.value);if(e)d.end=fromIn(e.value);if(n)d.note=n.value.slice(0,300);
+}
+function paintSheet(){
+  const sh=S.sheet,d=sh.d,bs=babyList();
+  const seg=(a,v,l,on)=>'<button class="chip" data-a="'+a+'" data-v="'+v+'" aria-pressed="'+on+'">'+l+'</button>';
+  const wasActive=sh.mode==='edit'&&sh.orig.end==null;
+  $('#sheet').innerHTML='<div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="shT">'+
+    '<div class="sh-head"><h2 id="shT" tabindex="-1">'+(sh.mode==='add'?'Add a feed':'Edit feed')+'</h2><button class="ib" data-a="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+
+    '<div class="fld"><span class="gl">Baby</span><div class="row">'+bs.map(b=>'<button class="chip" style="--c:'+b.color+'" data-a="sb" data-v="'+b.id+'" aria-pressed="'+(!sh.both&&d.baby===b.id)+'"><span class="dot"></span>'+esc(b.name)+'</button>').join('')+(sh.mode==='add'&&bs.length===2?seg('sb','both','Both together',sh.both):'')+'</div></div>'+
+    '<div class="fld"><span class="gl">Type</span><div class="row">'+seg('sk','breast','Breast',d.kind==='breast')+seg('sk','bottle','Bottle',d.kind==='bottle')+'</div><div class="row">'+
+      (d.kind==='breast'?['L','R','B'].map(v=>seg('ss',v,SIDE[v],d.side===v)).join(''):seg('sm','bm','Breast milk',d.milk==='bm')+seg('sm','formula','Formula',d.milk==='formula'))+'</div></div>'+
+    '<label class="fld"><span class="gl">Started</span><input type="datetime-local" id="shS" value="'+(isFinite(d.start)?toIn(d.start):'')+'"></label>'+
+    '<div class="fld"><span class="gl">Ended</span>'+(d.end==null?'<div class="row"><span>Still feeding</span><button class="chip sm" data-a="send">Set an end time</button></div>':
+      '<input type="datetime-local" id="shE" aria-label="Ended" value="'+(isFinite(d.end)?toIn(d.end):'')+'"><div class="row"><span class="small">Lasted</span>'+[5,10,15,20,30,45].map(m=>'<button class="chip sm" data-a="sdur" data-v="'+m+'">'+m+' min</button>').join('')+(wasActive?'<button class="chip sm" data-a="sopen">Still feeding</button>':'')+'</div>')+'</div>'+
+    '<label class="fld"><span class="gl">Note</span><input type="text" id="shN" maxlength="300" value="'+esc(d.note)+'" placeholder="Optional" autocomplete="off"></label>'+
+    '<div class="row">'+NOTES.map(w=>'<button class="chip sm" data-a="snote" data-v="'+w+'">'+w+'</button>').join('')+'</div>'+
+    '<p class="err" id="shErr" role="alert"></p>'+
+    '<div class="acts">'+(sh.mode==='edit'?'<button class="chip danger" data-a="sdel">Delete</button>':'')+'<button class="go neutral" data-a="ssave">Save</button></div></div>';
+}
+function sheetAct(a,v){
+  const sh=S.sheet;if(!sh)return;readSheet();const d=sh.d;
+  if(a==='sb'){if(v==='both')sh.both=!sh.both;else{sh.both=false;if(d.baby!==v&&sh.mode==='add'){d.baby=v;const sg=suggest(v);d.kind=sg.kind;d.side=sg.side;d.milk=sg.milk}else d.baby=v}}
+  else if(a==='sk'){if(d.kind!==v){const sg=suggest(d.baby);d.kind=v;d.side=v==='breast'&&sg.kind==='breast'?sg.side:null;d.milk=v==='bottle'?(sg.kind==='bottle'&&sg.milk?sg.milk:'bm'):null}}
+  else if(a==='ss')d.side=d.side===v?null:v;
+  else if(a==='sm')d.milk=v;
+  else if(a==='send')d.end=Math.min(Date.now(),d.start+20*MIN);
+  else if(a==='sopen')d.end=null;
+  else if(a==='sdur'&&isFinite(d.start))d.end=d.start+v*MIN;
+  else if(a==='snote'){const p=d.note?d.note.split(',').map(s=>s.trim()).filter(Boolean):[];const i=p.indexOf(v);if(i<0)p.push(v);else p.splice(i,1);d.note=p.join(', ')}
+  paintSheet();
+}
+function sheetSave(){
+  const sh=S.sheet;if(!sh)return;readSheet();const d=sh.d,now=Date.now(),err=t=>{$('#shErr').textContent=t};
+  if(!isFinite(d.start))return err('Pick a start time.');
+  if(d.start>now+MIN)return err('The start time is in the future.');
+  if(d.end!=null){if(!isFinite(d.end))return err('Pick an end time.');if(d.end<d.start)return err('The end is before the start.');if(d.end-d.start>4*HOUR)return err('That’s over 4 hours. Check the times.')}
+  const f={...d,side:d.kind==='breast'?d.side:null,milk:d.kind==='bottle'?d.milk:null};
+  if(sh.mode==='add'){
+    if(sh.both){const tid=nid(),list=babyList().map(b=>({...f,id:nid(),baby:b.id,tandem:tid}));list.forEach(putF);setUndo('Added feeds for both at '+clock(f.start),()=>list.forEach(delF))}
+    else{putF(f);setUndo('Added '+bname(f.baby)+' at '+clock(f.start),()=>delF(f))}
+  }else{const o=sh.orig;putF(f);setUndo('Saved '+bname(f.baby)+' at '+clock(f.start),()=>putF(o))}
+  closeSheet();
+}
+function sheetDel(){const o=S.sheet&&S.sheet.orig;if(!o)return;delF(o);setUndo('Deleted '+bname(o.baby)+' at '+clock(o.start),()=>putF(o));closeSheet()}
+
+/* clock tick: text only, so taps never land on a rebuilt button */
+function tick(){
+  const now=Date.now(),ready=S.phase==='ready'&&S.babies;
+  if(S.phase==='ready'&&D.visibilityState==='visible'&&now>=S.nextTry&&!syncing)syncSoon();
+  if(ready){
+    for(const b of babyList()){
+      const k=stat(b,now).k,p=S.prevK[b.id];
+      if(p&&p!==k&&(k==='due'||k==='over')&&p!=='feed'&&p!=='none'){toast((k==='over'?'Overdue: ':'Time to feed ')+b.name);if(pref('chime','0')==='1')chime()}
+      S.prevK[b.id]=k;
+    }
+  }
+  if(ready&&S.view==='home'&&babyList().length){
+    if(babyList().some(b=>stat(b,now).k!==S.shownK[b.id])){if(!editing())renderView();return}
+    for(const b of babyList()){
+      const s=stat(b,now),q=x=>D.querySelector(x);
+      const p=q('[data-p="'+b.id+'"]');if(p)p.textContent=pillText(s,now);
+      if(s.k==='feed'){const t=q('[data-t="'+s.f.id+'"]');if(t)t.textContent=tmr(now-s.f.start);continue}
+      const e=q('[data-e="'+b.id+'"]');if(e&&s.last)e.textContent=dur(now-s.last.start);
+      const d=q('[data-d="'+b.id+'"]');if(d)d.setAttribute('stroke-dashoffset',(CIRC*(1-dialP(b,s,now))).toFixed(1));
+    }
+  }
+  if(ready&&S.view==='history')for(const el of D.querySelectorAll('[data-ld]')){const f=byId(el.dataset.ld);if(f&&f.end==null)el.textContent=dur(now-f.start)}
+  if(Math.floor(now/MIN)!==lastMin){lastMin=Math.floor(now/MIN);
+    applyNight();paintTop();
+    for(const [k,t] of S.touched)if(now-t>5*MIN)S.touched.delete(k);
+    if(ready&&S.view==='timeline')drawTL();
+    if(ready&&S.view==='summary'&&!editing())renderView();
+  }
+}
+
+/* ------------ start-up ------------ */
+function useKey(k){
+  if(pref('key','')!==k){delPref('cache');delPref('outbox')}
+  setPref('key',k);S.key=k;S.joinErr='';loadCache();keepLink();
+}
+function lostKey(){
+  delPref('key');S.key='';S.phase='join';S.joinErr='This phone’s family link no longer works. Open a fresh one from the other parent’s phone.';render();
+}
+function enterLog(){S.phase='ready';S.nextTry=0;render();syncSoon();refreshPush()}
+async function loadConfig(){
+  try{
+    const r=await fetch('/api/config',{cache:'no-store'}),c=await r.json();
+    if(r.ok&&c&&c.db){S.cfg={db:true,vapid:String(c.vapid||'')};S.cfgMissing=false;setPref('cfg',JSON.stringify(S.cfg));return}
+    if(r.ok&&c&&c.db===false)S.cfgMissing=true;
+  }catch(e){}
+}
+async function boot(){
+  applyNight();
+  const j=new URLSearchParams(location.search).get('join');
+  if(j&&KEY_RE.test(j))useKey(j);
+  else if(KEY_RE.test(pref('key','')))useKey(pref('key',''));
+  const c=readJSON('cfg');if(c&&c.db)S.cfg=c;
+  if(S.key&&S.cfg){S.phase='ready';route()}else{S.phase='boot';route()}
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+  await loadConfig();
+  if(S.cfgMissing&&!S.cfg){S.phase='noconfig';render();return}
+  if(!S.cfg){S.phase='offline';render();return}
+  if(S.key){enterLog();return}
+  try{const st=await rpc('tf_status',{});S.phase=st&&st.family?'join':'create'}catch(e){S.phase='offline'}
+  render();
+}
+async function createFamily(){
+  if(S.busy)return;S.busy=true;renderView();
+  try{
+    const k=await rpc('tf_create_family',{});
+    if(typeof k==='string'&&KEY_RE.test(k)){useKey(k);S.babies={};saveCache();S.busy=false;enterLog();return}
+    toast('Couldn’t set up the feed log. Try again.');
+  }catch(e){if(e.code==='family_exists')S.phase='join';else toast('Couldn’t set up the feed log. Check the connection and try again.')}
+  S.busy=false;render();
+}
+function parseKey(t){t=String(t||'').trim();const m=/[?&#]join=([A-Za-z0-9_-]+)/.exec(t);const k=m?m[1]:t;return KEY_RE.test(k)?k:''}
+async function joinFamily(){
+  const el=$('#joinIn'),k=parseKey(el&&el.value);
+  blurView();
+  if(!k){S.joinErr='That doesn’t look like a Twin feeds family link.';renderView();return}
+  S.busy=true;S.joinErr='';renderView();
+  try{await rpc('tf_sync',{p_key:k,p_since:new Date().toISOString()});S.busy=false;useKey(k);enterLog();return}
+  catch(e){S.joinErr=e.code==='bad_key'?'That link doesn’t open this feed log. Ask for the link again from the other phone.':'Couldn’t check the link. Check the connection and try again.'}
+  S.busy=false;renderView();
+}
+function route(){
+  const h=location.hash.slice(1);S.view=VIEWS.includes(h)?h:'home';
+  if(RO&&S.view!=='timeline'){RO.disconnect();RO=null}
+  render();window.scrollTo(0,0);
+}
+
+/* ------------ events ------------ */
+D.addEventListener('click',e=>{
+  if(pref('chime','0')==='1')unlockAudio();
+  const sh=$('#sheet');
+  if(e.target===sh){closeSheet();return}
+  const t=e.target.closest('[data-a]');if(!t)return;
+  const a=t.dataset.a,v=t.dataset.v,b=t.dataset.b,f=t.dataset.f;
+  switch(a){
+    case 'start':act.start(b);break;
+    case 'stop':act.stop(f);break;
+    case 'both':act.both();break;
+    case 'stopBoth':act.stopBoth();break;
+    case 'type':act.type(f,t.dataset.k,v);break;
+    case 'note':act.note(f,v);break;
+    case 'earlier':act.earlier(f);break;
+    case 'snooze':act.snooze(b);break;
+    case 'undo':doUndo();break;
+    case 'night':toggleNight();break;
+    case 'add':openSheet('add',null,b);break;
+    case 'edit':openSheet('edit',byId(f));break;
+    case 'close':closeSheet();break;
+    case 'sb':case 'sk':case 'ss':case 'sm':case 'send':case 'sopen':case 'snote':sheetAct(a,v);break;
+    case 'sdur':sheetAct(a,+v);break;
+    case 'ssave':sheetSave();break;
+    case 'sdel':sheetDel();break;
+    case 'tsel':S.sel=S.sel===f?'':f;$('#tlsel').innerHTML=selHTML();drawTL();break;
+    case 'sday':S.sumDay=+v;renderView();break;
+    case 'hist':S.hist=v;renderView();break;
+    case 'older':S.histAll=true;renderView();break;
+    case 'ivl':act.ivl(b,+v);break;
+    case 'color':act.color(b,v);break;
+    case 'nmode':setPref('night',v);setPref('nightUntil','0');applyNight();renderView();break;
+    case 'chime':{const on=pref('chime','0')!=='1';setPref('chime',on?'1':'0');if(on){unlockAudio();chime()}renderView();break}
+    case 'csv':downloadCsv();break;
+    case 'sharecsv':shareCsv();break;
+    case 'copycsv':copyCsv();break;
+    case 'sucol':{const card=t.closest('[data-sc]');card.style.setProperty('--c',v);for(const s of card.querySelectorAll('.swatch'))s.setAttribute('aria-pressed',s===t);break}
+    case 'setup':doSetup();break;
+    case 'create':createFamily();break;
+    case 'join':joinFamily();break;
+    case 'retry':boot();break;
+    case 'share':shareLink();break;
+    case 'copylink':copyText(familyLink(),'Link copied. Send it to the other parent.');setPref('shared','1');break;
+    case 'pushon':pushOn();break;
+    case 'pushoff':pushOff();break;
+    case 'pushtest':pushTest();break;
+    case 'install':install();break;
+    case 'todo':setPref('todo','0');renderView();break;
+  }
+});
+function saveName(el){const b=S.babies&&S.babies[el.dataset.b],v=el.value.trim().slice(0,40);if(b&&v&&v!==b.name)bupd(b.id,{name:v})}
+D.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.in==='name'){clearTimeout(nameT);nameT=setTimeout(()=>saveName(t),900)}});
+D.addEventListener('change',e=>{
+  const t=e.target;if(!t.dataset)return;
+  if(t.dataset.in==='name'){clearTimeout(nameT);saveName(t)}
+  if(t.dataset.in==='born'){const b=S.babies&&S.babies[t.dataset.b];if(b&&/^\d{4}-\d\d-\d\d$/.test(t.value)&&t.value!==b.born)bupd(b.id,{born:t.value})}
+});
+D.addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.sel)setTimeout(()=>{try{e.target.select()}catch(x){}},0)});
+D.addEventListener('focusout',()=>setTimeout(()=>{if(S.dirty&&!editing())renderView()},0));
+D.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&S.sheet)closeSheet();
+  if(e.key==='Enter'&&e.target&&e.target.id==='joinIn'){e.preventDefault();joinFamily()}
+});
+D.addEventListener('visibilitychange',()=>{if(D.visibilityState==='visible'){S.nextTry=0;tick()}else saveCache()});
+addEventListener('pagehide',saveCache);
+addEventListener('online',()=>{S.nextTry=0});
+addEventListener('hashchange',route);
+setInterval(tick,1000);
+boot();
+}
+</script>
+</body>
+</html>
