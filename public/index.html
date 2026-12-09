@@ -569,7 +569,8 @@ function renderView(){
   if(S.phase==='create'){v.innerHTML=createHTML();return}
   if(S.phase==='join'){v.innerHTML=joinHTML();return}
   if(!S.babies){v.innerHTML=msg(S.net==='off'?'Can’t reach the feed log':'Opening the feed log…',S.net==='off'?'Check the connection. Twin feeds keeps trying.':'');return}
-  if(!babyList().length){v.innerHTML=setupHTML();return}
+  // Don't rebuild the naming form while it's showing: a background sync would wipe what was typed.
+  if(!babyList().length){if(!v.querySelector('[data-a="setup"]'))v.innerHTML=setupHTML();return}
   if(S.view==='timeline'){v.innerHTML=timelineHTML();mountTL()}
   else if(S.view==='history')v.innerHTML=historyHTML();
   else if(S.view==='summary')v.innerHTML=summaryHTML();
