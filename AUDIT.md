@@ -33,9 +33,7 @@ A full review of the app and its setup against current best practice: security, 
 
 ## Still open
 
-1. **Deploy these improvements (needs you).** Production has the naming fix but not the rest of this branch. Pushes don't deploy yet, because Vercel's GitHub app isn't installed on the account that owns the repo. Either:
-   - in Vercel, open the `mumos` project, then Settings, Git, and connect `vladmuk/mumos`, then merge this branch into `main`; or
-   - run `npm run setup` from this branch in a session that has the Vercel token.
+1. **Deploy automatically from GitHub (needs you).** Everything in this review went live on 10 December 2026, deployed with `npm run setup`. Pushes to `main` still don't deploy by themselves, because Vercel's GitHub app isn't installed on the account that owns the repo. To turn that on, open the `mumos` project in Vercel, then Settings, Git, and connect `vladmuk/mumos`. Until then, run `npm run setup` in a session that has the Vercel token.
 2. **Watch the free database hours (medium).** The every-minute reminders job keeps the database asleep by remembering in memory when it next needs to look. That relies on Vercel reusing a warm copy of the function, which it normally does. If it didn't, the database would never sleep and could run past Neon's 100 free compute hours mid-month. After a few days:
    - check Vercel's logs: `/api/reminders` should mostly answer `{"waiting": ...}`;
    - check the usage page in Neon.
@@ -43,4 +41,4 @@ A full review of the app and its setup against current best practice: security, 
 3. **Rare late reminder (low).** A reminder could arrive up to 30 minutes late when all of these happen together: the feed interval is shortened, or a feed is edited or deleted so the next one is due sooner, and Vercel happened to run two copies of the function. An overdue reminder is unaffected.
 4. **Family link in logs (low).** The link carries the key in the address, so it appears in Vercel's request logs, which your Vercel team can see. That's fine for a family app. It could move into the part of the address after `#`, which is never sent to the server.
 5. **One-handed reach (low, your call).** The view tabs sit at the top of the screen, which is a stretch one-handed on the Pixel. A bottom bar like VM OS's would be easier to reach.
-6. **Backups (low).** Neon keeps a short restore window on the free plan. "Export CSV" in Settings is the simple extra backup, for example once a week.
+6. **Backups (low).** Neon keeps a short restore window on the free plan. "Download CSV", under Export in Settings, is the simple extra backup, for example once a week.
