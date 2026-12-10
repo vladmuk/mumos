@@ -1,6 +1,9 @@
 node_modules
-scripts
 db
+tests
+.github
 README.md
+CLAUDE.md
+AUDIT.md
 *.zip
 .setup-state.json

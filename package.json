@@ -1,17 +1,25 @@
 {
   "name": "twin-feeds",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "scripts": {
+    "check": "node scripts/check.mjs",
+    "csp": "node scripts/check.mjs --fix",
+    "test": "node tests/run.mjs",
     "schema": "node scripts/build-schema.mjs",
-    "setup": "node scripts/setup-vercel.mjs"
+    "setup": "node scripts/setup-vercel.mjs",
+    "vercel-build": "node scripts/check.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
     "web-push": "^4.0.0"
   },
   "devDependencies": {
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "playwright": "1.63.0"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

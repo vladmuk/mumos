@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -188,7 +189,7 @@ async function secrets(p) {
 function files() {
   const out = [];
   const add = rel => out.push({ file: rel, data: fs.readFileSync(path.join(ROOT, rel)).toString('base64'), encoding: 'base64' });
-  for (const f of ['package.json', 'package-lock.json', 'vercel.json']) if (fs.existsSync(path.join(ROOT, f))) add(f);
+  for (const f of ['package.json', 'package-lock.json', 'vercel.json', 'scripts/check.mjs']) if (fs.existsSync(path.join(ROOT, f))) add(f);
   const walk = dir => {
     for (const ent of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
       if (ent.name.startsWith('.')) continue;
@@ -230,6 +231,10 @@ async function deploy(p) {
 
 async function main() {
   if (!TOKEN) throw new Error('Set VERCEL_TOKEN.');
+  // The same checks Vercel runs as the build step, so a broken page never gets uploaded.
+  if (spawnSync(process.execPath, [path.join(ROOT, 'scripts/check.mjs')], { stdio: 'inherit' }).status !== 0) {
+    throw new Error('The checks failed, so nothing was deployed.');
+  }
   const plan = await team();
   let p = await project();
   await database(p);
