@@ -113,7 +113,7 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   await C.page.waitForSelector('#joinIn', { timeout: 10000 });
   await C.page.fill('#joinIn', BASE + '/?join=0000000000000000000000000000000000000000');
   await C.page.click('[data-a="join"]');
-  ok(await until(async () => (await C.page.textContent('.err')).includes('doesn’t open'), 8000), 'wrong link is refused');
+  ok(await until(async () => (await C.page.textContent('#joinErr')).includes('doesn’t open'), 8000), 'wrong link is refused');
   await C.page.fill('#joinIn', BASE + '/?join=' + key);
   await C.page.keyboard.press('Enter');
   ok(await until(async () => (await C.page.$$('.card .name')).length === 2, 15000), 'pasted link joins');

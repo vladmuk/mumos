@@ -16,15 +16,22 @@ const sql = (port, q) => fetch(`http://127.0.0.1:${port}/__sql`, { method: 'POST
   await p.fill('#su-a', 'Leo'); await p.fill('#su-b', 'Max');
   await p.click('[data-a="setup"]');
   await p.waitForSelector('.card [data-a="start"]', { timeout: 10000 });
-  const n = await sql(8797, 'select count(*)::int n from babies');
-  ok(n[0].n === 2, 'twins saved');
+  // the home screen shows at once and the names sync just after, so give it a moment
+  let n = 0;
+  for (let i = 0; i < 50 && n !== 2; i++) { n = (await sql(8797, 'select count(*)::int n from babies'))[0].n; if (n !== 2) await p.waitForTimeout(100); }
+  ok(n === 2, 'twins saved (' + n + ')');
   await ctx.close();
   ({ ctx, p } = await mk());
   await p.goto('http://127.0.0.1:8797/');
   await p.waitForSelector('#joinIn', { timeout: 10000 });
-  ok(!(await p.$('[data-a="create"]')), 'without the link: asks for it, no way to start a second family');
+  ok(await p.isVisible('[data-a="create"]'), 'without the link: a visitor can start their own feed log, or paste a link');
   const create = await fetch('http://127.0.0.1:8797/api/rpc', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fn: 'tf_create_family', args: {} }) });
-  ok(create.status === 400 && (await create.json()).message === 'family_exists', 'a second family is refused');
+  const k2 = create.status === 200 ? await create.json() : '';
+  ok(/^[a-f0-9]{40}$/.test(k2) && k2 !== KEY, 'anyone can start another feed log next to the deploy-time one');
+  const marker = await sql(8797, "select count(*)::int n from tf_settings where k like 'family_key:%'");
+  ok(marker[0].n === 1, 'the deploy-time family is made once, so deleting it sticks');
+  const old = await fetch('http://127.0.0.1:8797/api/rpc', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fn: 'tf_status', args: {} }) });
+  ok(old.status === 200 && (await old.json()).family === false, 'pages from before still offer to start a log');
   const unknown = await fetch('http://127.0.0.1:8797/api/rpc', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fn: 'tf_claim_reminders', args: {} }) });
   ok(unknown.status === 404, 'server-only functions cannot be called by phones: ' + unknown.status);
   const bad = await fetch('http://127.0.0.1:8797/api/rpc', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fn: 'tf_put_feed', args: { p_key: KEY, p: { id: 'bad id!', baby: 'a', start: 1, kind: 'breast' } } }) });
@@ -83,4 +90,5 @@ const sql = (port, q) => fetch(`http://127.0.0.1:${port}/__sql`, { method: 'POST
   ok(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();
   console.log(fails ? fails + ' FAILED' : 'ALL PASSED');
-})();
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.log('CRASH ' + (e && e.stack || e)); process.exit(2); });

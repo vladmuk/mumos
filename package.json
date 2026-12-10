@@ -1,6 +1,6 @@
 {
   "name": "twin-feeds",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
+    "@simplewebauthn/server": "14.1.0",
     "web-push": "^4.0.0"
   },
   "devDependencies": {

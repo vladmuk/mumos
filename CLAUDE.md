@@ -1,6 +1,6 @@
 # Twin feeds: notes for Claude
 
-A feeding tracker for newborn twins, used by two tired parents on an iPad and an Android phone, often one-handed in the middle of the night. Read README.md for the stack, setup and environment variables. This file covers how to work on it.
+A feeding tracker for newborn twins, used by tired parents on iPads and Android phones, often one-handed in the middle of the night. Anyone can start a feed log; each family's log is reached with its key (from the family link, or from a passkey). Read README.md for the stack, setup and environment variables. This file covers how to work on it.
 
 This repo is public. Never commit personal details (names, dates of birth, family links) or secrets.
 
@@ -17,12 +17,13 @@ This repo is public. Never commit personal details (names, dates of birth, famil
 
 - `public/index.html` is the whole app: CSS and two inline scripts, no framework. `public/sw.js` opens it offline and shows the notifications.
 - `api/[fn].js` is the whole server, one Vercel function. `api/_db.js` talks to Neon. `db/schema.sql` is the database; run `npm run schema` after changing it.
+- Passkeys go through `/api/passkey` and `@simplewebauthn/server`. The phone fetches the passkey options before the tap (`pkPrefetch`), because Safari only opens the passkey prompt straight from a tap. Keep `navigator.credentials` calls first in the click handler.
 - Phones sync every 10 seconds and each sync redraws the view. Anything a parent is typing must survive a redraw: save it as they type, or leave a form alone while it is showing (see the naming screen in `renderView`).
 
 ## Before pushing
 
 - After editing the page's scripts, run `npm run csp`. The Content Security Policy in `vercel.json` lists their hashes, and a stale hash leaves the app blank. `npm run check` verifies it; Vercel runs that check as the build, so a bad deploy fails instead of going live.
-- `npm test` must pass. It needs a local Postgres: `TEST_PG=postgres://user:password@127.0.0.1:5432 npm test`. CI runs it on every push.
+- `npm test` must pass. It needs a local Postgres: `TEST_PG=postgres://user:password@127.0.0.1:5432 npm test`. CI runs it on every push. The test servers read `vercel.json` when they start, so restart them after `npm run csp`.
 
 ## Shipping
 

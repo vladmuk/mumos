@@ -56,8 +56,12 @@ async function migrate() {
     console.log('database schema is now', VERSION);
   }
   // A deploy can choose the family key, so the family link is known before anyone opens the app.
+  // It is made once: if that feed log is deleted later, it stays deleted.
   const fk = env('FAMILY_KEY');
-  if (KEY_RE.test(fk)) await d.query('insert into public.families (key) values ($1) on conflict do nothing', [fk]);
+  if (KEY_RE.test(fk)) {
+    await d.query(`with made as (insert into public.tf_settings (k, v) values ('family_key:' || md5($1::text), 'made') on conflict (k) do nothing returning 1)
+      insert into public.families (key) select $1::text from made on conflict do nothing`, [fk]);
+  }
 }
 let readyP = null;
 export const ready = () => (readyP ||= migrate().catch(e => { readyP = null; throw e; }));

@@ -1,19 +1,29 @@
--- Twin feeds: the database for one family, on Neon Postgres (or any Postgres 13+).
+-- Twin feeds: the database for every family's feed log, on Neon Postgres (or any Postgres 13+).
 --
 -- You never need to run this by hand: the app applies it by itself the first time it
 -- talks to the database, and again whenever this file changes (see api/_db.js).
 -- After editing it, run `npm run schema` to regenerate api/_schema.js.
 --
 -- The app only reaches these tables through the tf_* functions below. The ones the
--- phones use all need the family's secret key (the one in the family link).
+-- phones use all need the family's secret key (the one in the family link), except
+-- starting a new feed log, and signing in with a passkey (which gives the key back).
 
 create table if not exists public.families (
   id uuid primary key default gen_random_uuid(),
   key text not null unique,
   created_at timestamptz not null default now()
 );
--- One family per install.
-create unique index if not exists families_only_one on public.families ((true));
+-- Anyone can start a feed log, so there are many families.
+drop index if exists public.families_only_one;
+-- The id a family's passkeys carry (WebAuthn's user handle). Not the key, which stays secret.
+alter table public.families add column if not exists passkey_user uuid not null default gen_random_uuid();
+
+-- New feed logs started in the last day, by a salted hash of the address, to stop floods.
+create table if not exists public.signups (
+  ip text not null,
+  at timestamptz not null default now()
+);
+create index if not exists signups_by_ip on public.signups (ip, at);
 
 create table if not exists public.babies (
   family_id uuid not null references public.families(id) on delete cascade,
@@ -69,6 +79,25 @@ create table if not exists public.tf_settings (
   v text not null
 );
 
+-- Passkeys: each one signs in to one family's feed log.
+create table if not exists public.passkeys (
+  id text primary key check (id ~ '^[A-Za-z0-9_-]+$' and char_length(id) between 16 and 1400),
+  family_id uuid not null references public.families(id) on delete cascade,
+  public_key text not null check (char_length(public_key) <= 4000),
+  counter bigint not null default 0,
+  transports text not null default '' check (char_length(transports) <= 200),
+  created_at timestamptz not null default now(),
+  used_at timestamptz
+);
+create index if not exists passkeys_by_family on public.passkeys (family_id);
+
+-- Each passkey challenge works once, within 5 minutes. family_id is set when adding a passkey.
+create table if not exists public.passkey_challenges (
+  challenge text primary key check (char_length(challenge) between 16 and 200),
+  family_id uuid references public.families(id) on delete cascade,
+  expires_at timestamptz not null
+);
+
 -- Every change is stamped, however it is made (the app syncs on updated_at).
 create or replace function public.tf_touch() returns trigger
 language plpgsql set search_path = public as $$
@@ -94,20 +123,51 @@ begin
   return fid;
 end $$;
 
+-- Pages from before anyone could start a feed log ask this first. "No family yet" makes
+-- them offer to start one, which is what a visitor without a link can do now.
 create or replace function public.tf_status() returns jsonb
 language sql stable set search_path = public as $$
-  select jsonb_build_object('family', exists (select 1 from families));
+  select jsonb_build_object('family', false);
 $$;
 
-create or replace function public.tf_create_family() returns text
+-- A random salt for hashing addresses, made once.
+create or replace function public.tf_salt() returns text
+language plpgsql volatile set search_path = public as $$
+declare s text;
+begin
+  insert into tf_settings (k, v) values ('salt', replace(gen_random_uuid()::text, '-', '')) on conflict (k) do nothing;
+  select v into s from tf_settings where k = 'salt';
+  return s;
+end $$;
+
+-- Start a new feed log. The server passes the visitor's address (p_ip), which is only
+-- kept as a salted hash for a day: at most 20 new logs an hour from one address, and
+-- 500 an hour in all. Logs started over a week ago and never named are cleared away.
+drop function if exists public.tf_create_family();
+create or replace function public.tf_create_family(p_ip text default null) returns text
 language plpgsql volatile set search_path = public as $$
 declare k text := replace(gen_random_uuid()::text, '-', '') || substr(replace(gen_random_uuid()::text, '-', ''), 1, 8);
+        h text := encode(sha256(convert_to(tf_salt() || coalesce(p_ip, ''), 'UTF8')), 'hex');
 begin
-  if exists (select 1 from families) then
-    raise exception 'family_exists' using errcode = 'P0001';
+  delete from signups where at < now() - interval '1 day';
+  if (select count(*) from signups where ip = h and at > now() - interval '1 hour') >= 20
+     or (select count(*) from signups where at > now() - interval '1 hour') >= 500 then
+    raise exception 'too_many' using errcode = 'P0001';
   end if;
-  insert into families(key) values (k);
+  insert into signups (ip) values (h);
+  delete from families f where f.created_at < now() - interval '7 days'
+    and not exists (select 1 from babies b where b.family_id = f.id)
+    and not exists (select 1 from passkeys p where p.family_id = f.id)
+    and not exists (select 1 from push_subs s where s.family_id = f.id);
+  insert into families (key) values (k);
   return k;
+end $$;
+
+-- Delete a whole feed log, for every phone: babies, feeds, reminders and passkeys.
+create or replace function public.tf_delete_family(p_key text) returns void
+language plpgsql volatile set search_path = public as $$
+begin
+  delete from families where id = tf_check(p_key);
 end $$;
 
 -- Everything (p_since null), or what changed since the `now` of an earlier sync, with
@@ -283,4 +343,71 @@ $$;
 create or replace function public.tf_drop_sub(p_endpoint text) returns void
 language sql volatile set search_path = public as $$
   delete from push_subs where endpoint = p_endpoint;
+$$;
+
+-- ---------- passkeys (only the server's /api/passkey calls these) ----------
+-- Adding a passkey needs the family key. Signing in with one gives the key back.
+
+-- Keep a new challenge. With a family key it is for adding a passkey, and the reply has
+-- what the phone needs for that: the family's passkey id, a name to show for it (the
+-- babies' names), and the passkeys it already has. Without a key it is for signing in.
+create or replace function public.tf_pk_begin(p_challenge text, p_key text default null) returns jsonb
+language plpgsql volatile set search_path = public as $$
+declare fid uuid;
+begin
+  delete from passkey_challenges where expires_at < now();
+  if (select count(*) from passkey_challenges) >= 2000 then
+    raise exception 'busy' using errcode = 'P0001';
+  end if;
+  if p_key is not null then fid := tf_check(p_key); end if;
+  insert into passkey_challenges (challenge, family_id, expires_at) values (p_challenge, fid, now() + interval '5 minutes');
+  if fid is null then return '{}'::jsonb; end if;
+  return (select jsonb_build_object(
+    'user', replace(f.passkey_user::text, '-', ''),
+    'name', coalesce((select string_agg(b.name, ' and ' order by b.sort, b.id) from babies b where b.family_id = f.id), 'Twin feeds'),
+    'exclude', coalesce((select jsonb_agg(p.id order by p.created_at) from passkeys p where p.family_id = f.id), '[]'::jsonb))
+    from families f where f.id = fid);
+end $$;
+
+-- Use up a challenge. For adding a passkey the family key must match the one it was made
+-- with, and its family comes back; for signing in, null comes back.
+create or replace function public.tf_pk_take(p_challenge text, p_key text default null) returns uuid
+language plpgsql volatile set search_path = public as $$
+declare fid uuid; exp timestamptz;
+begin
+  delete from passkey_challenges where challenge = p_challenge returning family_id, expires_at into fid, exp;
+  if exp is null or exp < now() or (p_key is null and fid is not null)
+     or (p_key is not null and fid is distinct from tf_check(p_key)) then
+    raise exception 'expired' using errcode = 'P0001';
+  end if;
+  return fid;
+end $$;
+
+create or replace function public.tf_pk_save(p_family uuid, p_id text, p_public_key text, p_counter bigint, p_transports text) returns void
+language plpgsql volatile set search_path = public as $$
+begin
+  if (select count(*) from passkeys where family_id = p_family) >= 20 then
+    raise exception 'too_many' using errcode = 'P0001';
+  end if;
+  insert into passkeys (id, family_id, public_key, counter, transports)
+  values (p_id, p_family, p_public_key, p_counter, coalesce(p_transports, ''))
+  on conflict (id) do nothing;
+  if not found then
+    raise exception 'exists' using errcode = 'P0001';
+  end if;
+end $$;
+
+-- Signing in: use up the challenge, then return the passkey and its family's key
+-- (null when that feed log has been deleted).
+create or replace function public.tf_pk_signin(p_challenge text, p_id text) returns jsonb
+language plpgsql volatile set search_path = public as $$
+begin
+  perform tf_pk_take(p_challenge, null);
+  return (select jsonb_build_object('key', f.key, 'public_key', p.public_key, 'counter', p.counter, 'transports', p.transports)
+          from passkeys p join families f on f.id = p.family_id where p.id = p_id);
+end $$;
+
+create or replace function public.tf_pk_used(p_id text, p_counter bigint) returns void
+language sql volatile set search_path = public as $$
+  update passkeys set counter = greatest(counter, p_counter), used_at = now() where id = p_id;
 $$;

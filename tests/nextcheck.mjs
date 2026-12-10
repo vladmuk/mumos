@@ -49,3 +49,4 @@ ok(cl2.length === 1 && cl2[0].kind === 'due' && Math.round((Number(after2.next) 
 await c.query('delete from feeds'); await c.query('delete from reminders_sent'); await c.query('update babies set snooze_until = null');
 await c.end();
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED');
+process.exitCode = fails ? 1 : 0;

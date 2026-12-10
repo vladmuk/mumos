@@ -9,6 +9,7 @@
 //   nextcheck.mjs  when the reminders job next needs the database
 //   edge.cjs       first visits, wrong input, no database, security headers
 //   setupform.cjs  forms keep what was typed while syncs redraw the page
+//   signin.cjs     anyone can start a log; passkeys, signing out and deleting (on localhost)
 // Uses ports 4444, 8790-8791, 8795-8798.
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -78,6 +79,7 @@ async function main() {
   step('Next reminder check', process.execPath, ['tests/nextcheck.mjs'], { NEXTCHECK_DB: `${PG}/twinfeeds_test_main` });
   step('First visits and edge cases', process.execPath, ['tests/edge.cjs']);
   step('Forms keep what was typed', process.execPath, ['tests/setupform.cjs']);
+  step('Starting a log and coming back', process.execPath, ['tests/signin.cjs']);
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 

@@ -1,13 +1,15 @@
 // Every /api/* route in one function, so one warm copy serves them all (fast first sync
 // when a phone opens the app) and the reminders job hears about changes to the feed log.
 //
-//   POST /api/rpc         the phones' database calls (each needs the family key)
+//   POST /api/rpc         the phones' database calls (each needs the family key, except
+//                         starting a new feed log, which is limited per address)
+//   POST /api/passkey     saving a passkey for a feed log, and signing in with one
 //   GET  /api/config      whether the database is connected, and the public push key
 //   GET  /api/manifest    the install manifest, carrying the family link
 //   GET  /api/reminders   run every minute by Vercel Cron (see vercel.json)
 //   POST /api/snooze      "Snooze 15 min" on a reminder notification
 //   POST /api/test-push   "Send a test" in Settings
-import { timingSafeEqual } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { env, dbUrl, KEY_RE, clean, q, vapid, pushReady, sendTo, body } from './_db.js';
 import { message } from './_message.js';
 
@@ -18,10 +20,16 @@ const same = (a, b) => {
   return x.length === y.length && timingSafeEqual(x, y);
 };
 
+// The visitor's address, as Vercel passes it on. Only used, as a salted hash, to limit
+// how many feed logs can be started from one place.
+const clientIp = req => String(req.headers['x-real-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0]
+  || (req.socket && req.socket.remoteAddress) || '').trim().slice(0, 100);
+
 // The database functions a phone may call, with their arguments in order.
 const FNS = {
   tf_status: [],
-  tf_create_family: [],
+  tf_create_family: [['p_ip', 'text']], // the server fills in p_ip
+  tf_delete_family: [['p_key', 'text']],
   tf_sync: [['p_key', 'text'], ['p_since', 'timestamptz']],
   tf_put_feed: [['p_key', 'text'], ['p', 'jsonb']],
   tf_del_feed: [['p_key', 'text'], ['p_id', 'text']],
@@ -29,7 +37,7 @@ const FNS = {
   tf_put_sub: [['p_key', 'text'], ['p_endpoint', 'text'], ['p_p256dh', 'text'], ['p_auth', 'text']],
   tf_del_sub: [['p_key', 'text'], ['p_endpoint', 'text']],
 };
-const NO_RESULT = new Set(['tf_put_feed', 'tf_del_feed', 'tf_put_baby', 'tf_put_sub', 'tf_del_sub']);
+const NO_RESULT = new Set(['tf_put_feed', 'tf_del_feed', 'tf_put_baby', 'tf_put_sub', 'tf_del_sub', 'tf_delete_family']);
 const CHANGES_REMINDERS = new Set(['tf_put_feed', 'tf_del_feed', 'tf_put_baby']);
 
 // When the reminders job next needs the database (ms). Kept in memory so the database
@@ -38,7 +46,7 @@ let nextCheck = 0;
 
 function fail(res, e, where) {
   const code = (e && e.code) || '';
-  if (code === 'P0001') return res.status(400).json({ message: e.message }); // bad_key, family_exists
+  if (code === 'P0001') return res.status(400).json({ message: e.message }); // bad_key, too_many, expired, ...
   if (/^2[23]/.test(code)) return res.status(400).json({ message: 'invalid' }); // bad input or a rule broken
   if (code === 'NODB') return res.status(503).json({ message: 'no_database' });
   console.error(where, code, clean(e && e.message));
@@ -50,7 +58,8 @@ async function rpc(req, res) {
   const { fn, args } = body(req);
   const params = Object.hasOwn(FNS, fn) ? FNS[fn] : null;
   if (!params) return res.status(404).json({ message: 'unknown' });
-  const a = args && typeof args === 'object' ? args : {};
+  const a = { ...(args && typeof args === 'object' ? args : {}) };
+  if (fn === 'tf_create_family') a.p_ip = clientIp(req);
   if (params[0] && params[0][0] === 'p_key' && !keyOk(a.p_key)) return res.status(400).json({ message: 'bad_key' });
   const vals = params.map(([name]) => (a[name] == null ? null : typeof a[name] === 'object' ? JSON.stringify(a[name]) : String(a[name])));
   const sql = `select public.${fn}(${params.map(([, type], i) => `$${i + 1}::${type}`).join(', ')}) as r`;
@@ -60,6 +69,97 @@ async function rpc(req, res) {
     if (CHANGES_REMINDERS.has(fn)) nextCheck = 0;
     return res.status(200).json(NO_RESULT.has(fn) ? null : rows[0].r);
   } catch (e) { return fail(res, e, fn); }
+}
+
+// ---------- passkeys ----------
+// A passkey signs in to one family's feed log, with Face ID, a fingerprint or the screen
+// lock, and syncs through the phone's password manager (iCloud Keychain, Google Password
+// Manager). Saving one needs the family key; signing in with one gives the key back.
+// Steps: add-options, add (saving one), signin-options, signin.
+const ALGS = [-8, -7, -257]; // Ed25519, P-256 and RSA: what phones and password managers use
+const B64U_RE = /^[A-Za-z0-9_-]+$/;
+// A passkey belongs to the address the app is opened at, such as mumos.vercel.app.
+function site(req) {
+  const host = String(req.headers.host || '').trim().toLowerCase();
+  const rpID = host.replace(/:\d+$/, '');
+  return { rpID, origin: `${rpID === 'localhost' ? 'http' : 'https'}://${host}` };
+}
+// The challenge a phone's reply answers, read from the reply itself.
+function answered(r) {
+  try {
+    const c = JSON.parse(Buffer.from(String(r.response.clientDataJSON), 'base64url').toString('utf8')).challenge;
+    return typeof c === 'string' && c.length >= 16 && c.length <= 200 && B64U_RE.test(c) ? c : '';
+  } catch { return ''; }
+}
+const bytes = n => new Uint8Array(randomBytes(n)); // a standalone copy, not a view of a shared buffer
+// Loaded only when a passkey is used, so it doesn't slow down the start of every other call.
+let webauthnP = null;
+const webauthn = () => (webauthnP ||= import('@simplewebauthn/server').catch(e => { webauthnP = null; throw e; }));
+
+async function passkey(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ message: 'method' });
+  res.setHeader('Cache-Control', 'no-store');
+  const b = body(req), r = b.response, { rpID, origin } = site(req);
+  const bad = message => res.status(400).json({ message });
+  try {
+    const {
+      generateRegistrationOptions, verifyRegistrationResponse,
+      generateAuthenticationOptions, verifyAuthenticationResponse,
+    } = await webauthn();
+    if (b.step === 'add-options' || b.step === 'signin-options') {
+      if (b.step === 'add-options' && !keyOk(b.key)) return bad('bad_key');
+      const challenge = bytes(32), text = Buffer.from(challenge).toString('base64url');
+      const f = (await q('select public.tf_pk_begin($1::text, $2::text) as r', [text, b.step === 'add-options' ? b.key : null]))[0].r;
+      const options = b.step === 'signin-options'
+        ? await generateAuthenticationOptions({ rpID, challenge, userVerification: 'preferred' })
+        : await generateRegistrationOptions({
+          rpName: 'Twin feeds', rpID, userName: f.name, userDisplayName: f.name,
+          userID: new Uint8Array(Buffer.from(f.user, 'hex')), challenge,
+          excludeCredentials: f.exclude.map(id => ({ id })),
+          authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
+          supportedAlgorithmIDs: ALGS, preferredAuthenticatorType: 'localDevice',
+        });
+      if (options.challenge !== text) throw new Error('challenge encoding changed');
+      return res.status(200).json(options);
+    }
+    if (b.step !== 'add' && b.step !== 'signin') return bad('invalid');
+    if (!r || typeof r !== 'object' || typeof r.id !== 'string' || r.id.length < 16 || r.id.length > 1400 || !B64U_RE.test(r.id)) return bad('invalid');
+    const challenge = answered(r);
+    if (!challenge) return bad('invalid');
+
+    if (b.step === 'add') {
+      if (!keyOk(b.key)) return bad('bad_key');
+      const family = (await q('select public.tf_pk_take($1::text, $2::text) as r', [challenge, b.key]))[0].r;
+      let v;
+      try {
+        v = await verifyRegistrationResponse({
+          response: r, expectedChallenge: challenge, expectedOrigin: origin, expectedRPID: rpID,
+          requireUserVerification: false, supportedAlgorithmIDs: ALGS,
+        });
+      } catch (e) { console.error('passkey add', clean(e && e.message)); return bad('not_verified'); }
+      if (!v.verified) return bad('not_verified');
+      const c = v.registrationInfo.credential;
+      await q('select public.tf_pk_save($1::uuid, $2::text, $3::text, $4::bigint, $5::text)',
+        [family, c.id, Buffer.from(c.publicKey).toString('base64url'), c.counter || 0, (c.transports || []).join(',').slice(0, 200)]);
+      return res.status(200).json({ ok: true });
+    }
+
+    const found = (await q('select public.tf_pk_signin($1::text, $2::text) as r', [challenge, r.id]))[0].r;
+    if (!found) return bad('unknown_passkey'); // its feed log was deleted
+    let v;
+    try {
+      v = await verifyAuthenticationResponse({
+        response: r, expectedChallenge: challenge, expectedOrigin: origin, expectedRPID: rpID, requireUserVerification: false,
+        credential: {
+          id: r.id, publicKey: new Uint8Array(Buffer.from(found.public_key, 'base64url')),
+          counter: Number(found.counter) || 0, transports: found.transports ? found.transports.split(',') : undefined,
+        },
+      });
+    } catch (e) { console.error('passkey signin', clean(e && e.message)); return bad('not_verified'); }
+    if (!v.verified) return bad('not_verified');
+    await q('select public.tf_pk_used($1::text, $2::bigint)', [r.id, v.authenticationInfo.newCounter || 0]);
+    return res.status(200).json({ key: found.key });
+  } catch (e) { return fail(res, e, 'passkey'); }
 }
 
 async function config(req, res) {
@@ -166,7 +266,7 @@ async function testPush(req, res) {
   } catch (e) { return fail(res, e, 'test-push'); }
 }
 
-const ROUTES = { rpc, config, manifest, reminders, snooze, 'test-push': testPush };
+const ROUTES = { rpc, passkey, config, manifest, reminders, snooze, 'test-push': testPush };
 
 export default async function handler(req, res) {
   const name = String((req.query && req.query.fn) || new URL(req.url, 'http://x').pathname.split('/').pop() || '');

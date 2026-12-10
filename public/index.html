@@ -165,6 +165,9 @@ input[type=text],input[type=date],input[type=datetime-local]{display:block;width
 .ivl{min-width:84px;text-align:center;font-weight:800;font-size:18px}
 .setup{max-width:560px;margin:8px auto 0;display:grid;gap:14px}
 .setup h1{font-size:34px;font-weight:800}
+.setup h2{font-size:22px;font-weight:800}
+.setup .panel{margin-top:14px}
+.go.line{background:transparent;color:var(--ink);border:2px solid var(--on)}
 .msg{max-width:520px;margin:48px auto;text-align:center;display:grid;gap:10px}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .msg h2{font-size:24px}
@@ -207,7 +210,7 @@ const VIEW_NAMES={home:'Now',timeline:'Timeline',history:'History',summary:'Summ
 const KEY_RE=/^[A-Za-z0-9_-]{16,80}$/;
 const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-const S={view:'home',phase:'boot',key:'',cfg:null,cfgMissing:false,map:new Map(),babies:null,since:null,outbox:[],touched:new Map(),net:'init',offSince:0,nextTry:0,fails:0,push:'',inst:null,busy:false,joinErr:'',undo:null,toast:null,toastT:0,hist:'all',sumDay:0,sel:'',sheet:null,prevK:{},shownK:{},guard:{},dirty:false};
+const S={view:'home',phase:'boot',key:'',cfg:null,cfgMissing:false,map:new Map(),babies:null,since:null,outbox:[],touched:new Map(),net:'init',offSince:0,nextTry:0,fails:0,push:'',inst:null,busy:false,pkBusy:false,joinErr:'',pkErr:'',notice:'',joinVal:'',rejoin:'',undo:null,toast:null,toastT:0,hist:'all',sumDay:0,sel:'',sheet:null,prevK:{},shownK:{},guard:{},dirty:false};
 let FC=null,RO=null,AC=null,nameT=0,lastMin=0;
 
 /* prefs and this phone's copy of the log */
@@ -302,16 +305,17 @@ function loadCache(){
 let rq=false;
 function renderSoon(){if(!rq){rq=true;queueMicrotask(()=>{rq=false;render()})}}
 
-async function rpc(fn,args){
+async function api(path,payload){
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),15000);
   let r,tx;
-  try{r=await fetch('/api/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fn,args:args||{}}),signal:ctl.signal,cache:'no-store'});tx=await r.text()}
+  try{r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:ctl.signal,cache:'no-store'});tx=await r.text()}
   catch(e){const x=new Error('offline');x.net=true;throw x}
   finally{clearTimeout(t)}
   let d=null;try{d=tx?JSON.parse(tx):null}catch(e){}
   if(!r.ok){const x=new Error(d&&d.message||'HTTP '+r.status);x.code=d&&d.message;x.net=!d||![400,409,422].includes(r.status);throw x}
   return d;
 }
+const rpc=(fn,args)=>api('/api/rpc',{fn,args:args||{}});
 function netDown(){if(S.net!=='off'){S.net='off';S.offSince=Date.now()}S.fails++;S.nextTry=Date.now()+Math.min(60e3,2e3*2**Math.min(S.fails,5));paintTop()}
 function netUp(){S.fails=0;if(S.net!=='ok'){S.net='ok';paintTop()}}
 
@@ -527,6 +531,71 @@ async function shareLink(){
   if(navigator.share){try{await navigator.share({title:'Twin feeds',text:'Our feed log for the twins. Open this link on your phone:',url});setPref('shared','1');renderView();return}catch(e){if(e&&e.name==='AbortError')return}}
   copyText(url,'Link copied. Send it to the other parent.');setPref('shared','1');renderView();
 }
+/* ------------ passkeys: get back in on a new or reset phone with Face ID, a fingerprint or the screen lock ------------ */
+const pkOK=()=>!!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext);
+const b64e=buf=>{let s='';for(const c of new Uint8Array(buf))s+=String.fromCharCode(c);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const ext=c=>{try{return c.getClientExtensionResults()}catch(e){return{}}};
+function inOpts(o){o.challenge=b64u(o.challenge);for(const c of o.allowCredentials||[])c.id=b64u(c.id);return o}
+function addOpts(o){o.challenge=b64u(o.challenge);o.user.id=b64u(o.user.id);for(const c of o.excludeCredentials||[])c.id=b64u(c.id);return o}
+// Safari only opens the passkey prompt straight from a tap, so the server's options are fetched before the tap.
+let pkIn=null,pkAdd=null,pkWait=0;
+function pkPrefetch(){
+  if(!pkOK()||D.visibilityState!=='visible'||Date.now()<pkWait)return;
+  const old=p=>!p||Date.now()-p.at>4*MIN;
+  let step='',key='';
+  if(S.phase==='welcome'&&old(pkIn))step='signin-options';
+  else if(S.phase==='ready'&&S.key&&!S.pkBusy&&$('[data-a="pkadd"]')&&(old(pkAdd)||pkAdd.key!==S.key)){step='add-options';key=S.key}
+  if(!step)return;
+  pkWait=Date.now()+30e3;
+  api('/api/passkey',{step,key}).then(o=>{
+    if(step==='signin-options')pkIn={o:inOpts(o),at:Date.now()};else pkAdd={o:addOpts(o),at:Date.now(),key};
+    pkWait=0;
+  }).catch(()=>{});
+}
+function pkWhy(e,signin){
+  const n=e&&e.name,c=e&&e.code;
+  if(n==='NotAllowedError'||n==='AbortError')return signin?'No passkey was used. If this phone hasn’t got one for Twin feeds, open the family link instead.':'No passkey was saved.';
+  if(c==='unknown_passkey')return 'That passkey’s feed log has been deleted.';
+  if(c==='expired')return 'That took a while, so it timed out. Try again.';
+  if(e&&e.net)return 'Can’t reach Twin feeds. Check the connection and try again.';
+  return signin?'That passkey didn’t work. Try again, or open the family link.':'Couldn’t save a passkey on this phone.';
+}
+function pkSignin(){
+  if(S.busy)return;
+  const p=pkIn;pkIn=null;pkWait=0;
+  let got;
+  try{got=p?navigator.credentials.get({publicKey:p.o}):api('/api/passkey',{step:'signin-options'}).then(o=>navigator.credentials.get({publicKey:inOpts(o)}))}catch(e){got=Promise.reject(e)}
+  S.busy='signin';S.pkErr=S.joinErr=S.notice='';renderView();
+  got.then(c=>{
+    const r=c.response;
+    return api('/api/passkey',{step:'signin',response:{id:c.id,rawId:b64e(c.rawId),type:c.type,clientExtensionResults:ext(c),authenticatorAttachment:c.authenticatorAttachment||undefined,
+      response:{clientDataJSON:b64e(r.clientDataJSON),authenticatorData:b64e(r.authenticatorData),signature:b64e(r.signature),userHandle:r.userHandle?b64e(r.userHandle):undefined}}})
+      .catch(e=>{
+        // A passkey for a deleted feed log: ask the password manager to drop it.
+        if(e.code==='unknown_passkey')try{PublicKeyCredential.signalUnknownCredential({rpId:location.hostname,credentialId:c.id}).catch(()=>{})}catch(x){}
+        throw e;
+      });
+  }).then(d=>{
+    if(!d||!KEY_RE.test(d.key))throw new Error('reply');
+    S.busy=false;useKey(d.key);setPref('passkey','1');enterLog();toast('Signed in');
+  }).catch(e=>{S.busy=false;S.pkErr=pkWhy(e,true);render()});
+}
+function pkSave(){
+  if(S.pkBusy||!S.key)return;
+  const key=S.key,p=pkAdd&&pkAdd.key===key?pkAdd:null;pkAdd=null;pkWait=0;
+  let made;
+  try{made=p?navigator.credentials.create({publicKey:p.o}):api('/api/passkey',{step:'add-options',key}).then(o=>navigator.credentials.create({publicKey:addOpts(o)}))}catch(e){made=Promise.reject(e)}
+  S.pkBusy=true;renderView();
+  made.then(c=>{
+    const r=c.response;
+    return api('/api/passkey',{step:'add',key,response:{id:c.id,rawId:b64e(c.rawId),type:c.type,clientExtensionResults:ext(c),authenticatorAttachment:c.authenticatorAttachment||undefined,
+      response:{clientDataJSON:b64e(r.clientDataJSON),attestationObject:b64e(r.attestationObject),transports:typeof r.getTransports==='function'?r.getTransports():[]}}});
+  }).then(()=>{if(S.key===key)setPref('passkey','1');toast('Passkey saved. Use it to sign in on a new phone.')},e=>{
+    if(e&&e.name==='InvalidStateError'){if(S.key===key)setPref('passkey','1');toast('This phone already has a passkey for this feed log.');return}
+    toast(pkWhy(e,false));
+  }).finally(()=>{S.pkBusy=false;renderView()});
+}
+
 function keepLink(){
   // Keep the family link in the address bar: an iPhone or iPad Home Screen app starts from it.
   try{const u=new URL(location.href);if(u.searchParams.get('join')!==S.key){history.replaceState(null,'','/?join='+S.key+location.hash)}}catch(e){}
@@ -568,8 +637,7 @@ function renderView(){
   if(S.phase==='boot'){v.innerHTML=msg('Opening the feed log…','');return}
   if(S.phase==='noconfig'){v.innerHTML=msg('Almost ready','Twin feeds isn’t connected to its database yet. In Vercel, connect a Neon database to this project (Storage), then redeploy.');return}
   if(S.phase==='offline'){v.innerHTML=msg('Can’t reach Twin feeds','Check the connection, then try again.')+'<p class="foot"><button class="chip" data-a="retry">Try again</button></p>';return}
-  if(S.phase==='create'){v.innerHTML=createHTML();return}
-  if(S.phase==='join'){v.innerHTML=joinHTML();return}
+  if(S.phase==='welcome'){v.innerHTML=welcomeHTML();pkPrefetch();return}
   if(!S.babies){v.innerHTML=msg(S.net==='off'?'Can’t reach the feed log':'Opening the feed log…',S.net==='off'?'Check the connection. Twin feeds keeps trying.':'');return}
   // Don't rebuild the naming form while it's showing: a background sync would wipe what was typed.
   if(!babyList().length){if(!v.querySelector('[data-a="setup"]'))v.innerHTML=setupHTML();return}
@@ -580,6 +648,7 @@ function renderView(){
   else if(S.view==='summary')v.innerHTML=h+summaryHTML();
   else if(S.view==='options')v.innerHTML=h+optionsHTML();
   else v.innerHTML=h+homeHTML();
+  pkPrefetch();
 }
 const msg=(h,p)=>'<div class="msg"><h2>'+esc(h)+'</h2>'+(p?'<p class="small">'+esc(p)+'</p>':'')+'</div>';
 
@@ -610,6 +679,7 @@ function todoHTML(){
   if(pref('todo','1')==='0')return '';
   const rows=[];
   if(pref('shared','0')!=='1')rows.push(['Add the other parent’s phone','Send them the family link and they’re in. No accounts.','<button class="chip" data-a="share">Share link</button>']);
+  if(pkOK()&&pref('passkey','0')!=='1')rows.push(['Save a passkey','So you can get back in on a new or reset phone, with Face ID or your fingerprint.','<button class="chip" data-a="pkadd"'+(S.pkBusy?' disabled':'')+'>Save passkey</button>']);
   if(S.push==='off')rows.push(['Reminders on this phone','A notification when a feed is due, even with the phone locked.','<button class="chip" data-a="pushon">Turn on</button>']);
   else if(S.push==='ios')rows.push(['Add Twin feeds to the Home Screen','Tap the Share button, then Add to Home Screen. Open it from there to turn on reminders.','']);
   if(S.inst)rows.push(['Install the app','Opens in one tap, full screen.','<button class="chip" data-a="install">Install</button>']);
@@ -754,11 +824,19 @@ function optionsHTML(){
     '<label class="fld"><span class="gl">Born</span><input type="date" data-in="born" data-b="'+b.id+'" value="'+esc(b.born)+'"></label></section>').join('')+
     '<section class="panel"><h2>Reminders</h2>'+pushHTML()+'</section>'+
     '<section class="panel"><h2>The other parent’s phone</h2><p class="small">Open this link on the other phone. It shares the whole log, so only send it to family.</p><label class="fld"><span class="gl">Family link</span><input type="text" readonly value="'+esc(familyLink())+'" data-sel="1"></label><div class="row"><button class="chip" data-a="share">Share link</button><button class="chip" data-a="copylink">Copy link</button></div></section>'+
+    signinHTML()+
     (S.inst?'<section class="panel"><h2>Install</h2><p class="small">Put Twin feeds on the home screen so it opens in one tap, full screen.</p><div class="row"><button class="chip" data-a="install">Install the app</button></div></section>':
       IOS&&!STANDALONE?'<section class="panel"><h2>Add to Home Screen</h2><p class="small">Tap the Share button, then Add to Home Screen. Twin feeds then opens in one tap, full screen, and can send reminders.</p></section>':'')+
     '<section class="panel"><h2>Night mode</h2><p class="small">Warm, dim colours for night feeds. The moon button at the top switches it on or off until the next change.</p><div class="row">'+[['auto','Auto, 8pm–7am'],['on','Always'],['off','Never']].map(([k,l])=>'<button class="chip" data-a="nmode" data-v="'+k+'" aria-pressed="'+(nm===k)+'">'+l+'</button>').join('')+'</div></section>'+
     '<section class="panel"><h2>Chime when a feed is due</h2><p class="small">A soft chime on this phone when a feed comes due while Twin feeds is open on screen. Reminders above work with the phone locked.</p><div class="row"><button class="chip" data-a="chime" aria-pressed="'+ch+'">'+(ch?'Chime is on':'Chime is off')+'</button></div></section>'+
-    '<section class="panel"><h2>Export</h2><p class="small">Every feed as a spreadsheet file, for the midwife or health visitor.</p><div class="row">'+csvBtns+'</div></section></div>';
+    '<section class="panel"><h2>Export</h2><p class="small">Every feed as a spreadsheet file, for the midwife or health visitor.</p><div class="row">'+csvBtns+'</div></section>'+
+    '<section class="panel"><h2>Delete the feed log</h2><p class="small">Removes every feed and both babies from every phone, for good. Download the CSV first if you want a copy.</p><div class="row"><button class="chip danger" data-a="delfam">Delete the feed log</button></div></section></div>';
+}
+function signinHTML(){
+  const pk=pkOK(),saved=pref('passkey','0')==='1';
+  return '<section class="panel"><h2>Signing in</h2><p class="small">No passwords. On a new or reset phone, sign in with a passkey or open the family link.</p>'+
+    (!pk?'<p class="small">This browser can’t save passkeys, so keep the family link somewhere safe.</p>':saved?'<p class="state"><i></i>Passkey saved</p>':'<div class="row"><button class="chip" data-a="pkadd"'+(S.pkBusy?' disabled':'')+'>Save a passkey</button></div>')+
+    '<div class="row"><button class="chip" data-a="signout">Sign out on this phone</button></div></section>';
 }
 function canShareFiles(){try{return!!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.csv',{type:'text/csv'})]}))}catch(e){return false}}
 function csv(){
@@ -776,16 +854,20 @@ async function shareCsv(){try{await navigator.share({files:[new File(['﻿'+csv(
 function copyCsv(){const n=feeds().length;copyText(csv(),'Copied '+n+' feeds as CSV')}
 
 /* first run */
-function createHTML(){
-  return '<section class="setup"><h1>Twin feeds</h1><p>Set up the shared feed log. You’ll name the twins next, then send a link to the other parent’s phone. No accounts or passwords.</p>'+
-    '<button class="go neutral" data-a="create"'+(S.busy?' disabled':'')+'>'+(S.busy?'Setting up…':'Set up the feed log')+'</button></section>';
-}
-function joinHTML(){
-  return '<section class="setup"><h1>Join the feed log</h1><p>Open the family link from the other parent’s phone on this phone, or paste it here.</p>'+
-    '<label class="fld"><span class="gl">Family link</span><input type="text" id="joinIn" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…/?join=…"></label>'+
-    '<p class="err" role="alert">'+esc(S.joinErr)+'</p>'+
-    '<button class="go neutral" data-a="join"'+(S.busy?' disabled':'')+'>'+(S.busy?'Checking…':'Join')+'</button>'+
-    '<p class="small">Setting up for the first time? Whoever set up Twin feeds has the first family link.</p></section>';
+function welcomeHTML(){
+  const pk=pkOK(),busy=S.busy,dis=busy?' disabled':'';
+  return '<section class="setup"><h1>Twin feeds</h1>'+
+    '<p>A shared feed log for twins, on both parents’ phones. One tap starts a feed, a dial counts down to the next one, and both phones get a reminder when it’s due.</p>'+
+    '<button class="go neutral" data-a="create"'+dis+'>'+(busy==='create'?'Starting…':'Start a new feed log')+'</button>'+
+    '<p class="small">No email or password needed. You’ll name the twins, then add the other parent’s phone.</p>'+
+    '<div class="panel"><h2>Already using Twin feeds?</h2>'+
+    (S.notice?'<p class="err" role="alert" id="notice">'+esc(S.notice)+'</p>':'')+
+    (S.rejoin?'<p>You signed out on this phone.</p><button class="go line" data-a="rejoin"'+dis+'>'+(busy==='rejoin'?'Opening…':'Open the feed log again')+'</button>':'')+
+    (pk?'<button class="go line" data-a="signin"'+dis+'>'+(busy==='signin'?'Signing in…':'Sign in with a passkey')+'</button><p class="small">With Face ID, your fingerprint or your screen lock, once you’ve saved a passkey.</p><p class="err" role="alert" id="pkErr">'+esc(S.pkErr)+'</p>':'')+
+    '<label class="fld"><span class="gl">'+(pk?'Or paste the family link':'Paste the family link')+'</span><input type="text" id="joinIn" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…/?join=…" value="'+esc(S.joinVal)+'"></label>'+
+    '<p class="err" role="alert" id="joinErr">'+esc(S.joinErr)+'</p>'+
+    '<div class="row"><button class="chip" data-a="join"'+dis+'>'+(busy==='join'?'Checking…':'Open the feed log')+'</button></div>'+
+    '<p class="small">It’s in Settings on the other parent’s phone.</p></div></section>';
 }
 function setupHTML(){
   return '<section class="setup"><h1>Name the twins</h1><p>Each baby gets a colour and a big button. You can change these later.</p>'+
@@ -864,6 +946,7 @@ function sheetDel(){const o=S.sheet&&S.sheet.orig;if(!o)return;delF(o);setUndo('
 /* clock tick: text only, so taps never land on a rebuilt button */
 function tick(){
   const now=Date.now(),ready=S.phase==='ready'&&S.babies;
+  pkPrefetch();
   if(S.phase==='ready'&&D.visibilityState==='visible'&&now>=S.nextTry&&!syncing)syncSoon();
   if(ready){
     for(const b of babyList()){
@@ -892,12 +975,43 @@ function tick(){
 }
 
 /* ------------ start-up ------------ */
+const PER_LOG=['cache','outbox','passkey','shared','todo'];
 function useKey(k){
-  if(pref('key','')!==k){delPref('cache');delPref('outbox')}
-  setPref('key',k);S.key=k;S.joinErr='';loadCache();keepLink();
+  if(pref('key','')!==k)PER_LOG.forEach(delPref);
+  delPref('out');setPref('key',k);S.key=k;S.joinErr=S.pkErr=S.notice=S.joinVal=S.rejoin='';loadCache();keepLink();
+}
+// This phone forgets the feed log: its key, its copy of the log, and its settings for that log.
+function forget(){
+  ['key','push',...PER_LOG].forEach(delPref);
+  S.key='';S.map=new Map();S.babies=null;S.since=null;S.outbox=[];S.touched=new Map();FC=null;S.undo=null;S.toast=null;pkAdd=null;S.view='home';
+  S.joinErr=S.pkErr=S.notice=S.joinVal=S.rejoin='';
+  if(S.sheet)closeSheet();
+  try{history.replaceState(null,'','/')}catch(e){}
+  const l=$('#mf');if(l)l.href='/api/manifest';
 }
 function lostKey(){
-  delPref('key');S.key='';S.phase='join';S.joinErr='This phone’s family link no longer works. Open a fresh one from the other parent’s phone.';render();
+  forget();S.phase='welcome';S.notice='This phone’s feed log has been deleted, or its link no longer works.';render();
+}
+// Stop this phone's reminders. Returns the push address that was dropped, if any.
+async function dropPush(){
+  try{const sub=await (await swReg()).pushManager.getSubscription();if(sub){const ep=sub.endpoint;await sub.unsubscribe();return ep}}catch(e){}
+  return '';
+}
+async function signOut(){
+  if(S.outbox.length)await flush();
+  const n=S.outbox.length;
+  const q=n?(n===1?'1 change hasn’t':n+' changes haven’t')+' synced yet and will be lost. Sign out anyway?':
+    pref('passkey','0')==='1'?'Sign out on this phone? You can sign in again with your passkey.':'Sign out on this phone? To get back in, you’ll need the family link or a passkey.';
+  if(!confirm(q))return;
+  const k=S.key,ep=await dropPush();
+  if(ep)rpc('tf_del_sub',{p_key:k,p_endpoint:ep}).catch(()=>{});
+  forget();setPref('out',k);S.phase='welcome';render();toast('Signed out on this phone');
+}
+async function deleteFamily(){
+  if(!confirm('Delete the whole feed log from every phone? Every feed and both babies are removed for good.'))return;
+  try{await rpc('tf_delete_family',{p_key:S.key})}
+  catch(e){toast(e.net?'No connection. Try again in a moment.':'Couldn’t delete the feed log.');return}
+  await dropPush();forget();S.phase='welcome';render();toast('The feed log was deleted');
 }
 function enterLog(){S.phase='ready';S.nextTry=0;render();syncSoon();refreshPush()}
 async function loadConfig(){
@@ -909,9 +1023,11 @@ async function loadConfig(){
 }
 async function boot(){
   applyNight();
-  const j=new URLSearchParams(location.search).get('join');
-  if(j&&KEY_RE.test(j))useKey(j);
+  const j=new URLSearchParams(location.search).get('join'),jok=!!j&&KEY_RE.test(j);
+  // After signing out, a Home Screen app still opens with its family link: offer it, but don't use it.
+  if(jok&&j!==pref('out',''))useKey(j);
   else if(KEY_RE.test(pref('key','')))useKey(pref('key',''));
+  else if(jok)S.rejoin=j;
   const c=readJSON('cfg');if(c&&c.db)S.cfg=c;
   if(S.key&&S.cfg){S.phase='ready';route()}else{S.phase='boot';route()}
   if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
@@ -919,26 +1035,29 @@ async function boot(){
   if(S.cfgMissing&&!S.cfg){S.phase='noconfig';render();return}
   if(!S.cfg){S.phase='offline';render();return}
   if(S.key){enterLog();return}
-  try{const st=await rpc('tf_status',{});S.phase=st&&st.family?'join':'create'}catch(e){S.phase='offline'}
-  render();
+  S.phase='welcome';render();
 }
 async function createFamily(){
-  if(S.busy)return;S.busy=true;renderView();
+  if(S.busy)return;S.busy='create';S.joinErr=S.pkErr=S.notice='';renderView();
   try{
     const k=await rpc('tf_create_family',{});
-    if(typeof k==='string'&&KEY_RE.test(k)){useKey(k);S.babies={};saveCache();S.busy=false;enterLog();return}
-    toast('Couldn’t set up the feed log. Try again.');
-  }catch(e){if(e.code==='family_exists')S.phase='join';else toast('Couldn’t set up the feed log. Check the connection and try again.')}
+    if(typeof k==='string'&&KEY_RE.test(k)){S.busy=false;useKey(k);S.babies={};saveCache();enterLog();return}
+    toast('Couldn’t start the feed log. Try again.');
+  }catch(e){toast(e.code==='too_many'?'Lots of feed logs were started from this connection just now. Try again in an hour.':'Couldn’t start the feed log. Check the connection and try again.')}
   S.busy=false;render();
 }
 function parseKey(t){t=String(t||'').trim();const m=/[?&#]join=([A-Za-z0-9_-]+)/.exec(t);const k=m?m[1]:t;return KEY_RE.test(k)?k:''}
-async function joinFamily(){
-  const el=$('#joinIn'),k=parseKey(el&&el.value);
+async function joinFamily(given){
+  if(S.busy)return;
+  const el=$('#joinIn'),k=given||parseKey(el&&el.value);
   blurView();
   if(!k){S.joinErr='That doesn’t look like a Twin feeds family link.';renderView();return}
-  S.busy=true;S.joinErr='';renderView();
+  S.busy=given?'rejoin':'join';S.joinErr=S.pkErr=S.notice='';renderView();
   try{await rpc('tf_sync',{p_key:k,p_since:new Date().toISOString()});S.busy=false;useKey(k);enterLog();return}
-  catch(e){S.joinErr=e.code==='bad_key'?'That link doesn’t open this feed log. Ask for the link again from the other phone.':'Couldn’t check the link. Check the connection and try again.'}
+  catch(e){
+    const m=e.code==='bad_key'?(given?'That feed log has been deleted.':'That link doesn’t open a feed log. Ask the other parent to send it again.'):'Couldn’t check the link. Check the connection and try again.';
+    if(given){S.notice=m;if(e.code==='bad_key')S.rejoin=''}else S.joinErr=m;
+  }
   S.busy=false;renderView();
 }
 function route(){
@@ -987,6 +1106,11 @@ D.addEventListener('click',e=>{
     case 'setup':doSetup();break;
     case 'create':createFamily();break;
     case 'join':joinFamily();break;
+    case 'rejoin':joinFamily(S.rejoin);break;
+    case 'signin':pkSignin();break;
+    case 'pkadd':pkSave();break;
+    case 'signout':signOut();break;
+    case 'delfam':deleteFamily();break;
     case 'retry':boot();break;
     case 'share':shareLink();break;
     case 'copylink':copyText(familyLink(),'Link copied. Send it to the other parent.');setPref('shared','1');break;
@@ -998,7 +1122,7 @@ D.addEventListener('click',e=>{
   }
 });
 function saveName(el){const b=S.babies&&S.babies[el.dataset.b],v=el.value.trim().slice(0,40);if(b&&v&&v!==b.name)bupd(b.id,{name:v})}
-D.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.in==='name'){clearTimeout(nameT);nameT=setTimeout(()=>saveName(t),900)}});
+D.addEventListener('input',e=>{const t=e.target;if(t.id==='joinIn')S.joinVal=t.value;if(t.dataset&&t.dataset.in==='name'){clearTimeout(nameT);nameT=setTimeout(()=>saveName(t),900)}});
 D.addEventListener('change',e=>{
   const t=e.target;if(!t.dataset)return;
   if(t.dataset.in==='name'){clearTimeout(nameT);saveName(t)}
