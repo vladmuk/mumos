@@ -166,6 +166,7 @@ input[type=text],input[type=date],input[type=datetime-local]{display:block;width
 .setup{max-width:560px;margin:8px auto 0;display:grid;gap:14px}
 .setup h1{font-size:34px;font-weight:800}
 .msg{max-width:520px;margin:48px auto;text-align:center;display:grid;gap:10px}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .msg h2{font-size:24px}
 .stack{display:grid;gap:14px}
 .state{display:flex;align-items:center;gap:8px;font-weight:800}
@@ -202,6 +203,7 @@ const CSET=COLORS.map(c=>c[0]);
 const NOTES=['sleepy','spit up','fussy','good latch','cluster feed'];
 const SIDE={L:'Left',R:'Right',B:'Both'};
 const VIEWS=['home','timeline','history','summary','options'];
+const VIEW_NAMES={home:'Now',timeline:'Timeline',history:'History',summary:'Summary',options:'Babies and settings'};
 const KEY_RE=/^[A-Za-z0-9_-]{16,80}$/;
 const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -571,11 +573,13 @@ function renderView(){
   if(!S.babies){v.innerHTML=msg(S.net==='off'?'Can’t reach the feed log':'Opening the feed log…',S.net==='off'?'Check the connection. Twin feeds keeps trying.':'');return}
   // Don't rebuild the naming form while it's showing: a background sync would wipe what was typed.
   if(!babyList().length){if(!v.querySelector('[data-a="setup"]'))v.innerHTML=setupHTML();return}
-  if(S.view==='timeline'){v.innerHTML=timelineHTML();mountTL()}
-  else if(S.view==='history')v.innerHTML=historyHTML();
-  else if(S.view==='summary')v.innerHTML=summaryHTML();
-  else if(S.view==='options')v.innerHTML=optionsHTML();
-  else v.innerHTML=homeHTML();
+  // A heading for screen readers, named after the view. The tabs show it to everyone else.
+  const h='<h1 class="vh">'+(VIEW_NAMES[S.view]||VIEW_NAMES.home)+'</h1>';
+  if(S.view==='timeline'){v.innerHTML=h+timelineHTML();mountTL()}
+  else if(S.view==='history')v.innerHTML=h+historyHTML();
+  else if(S.view==='summary')v.innerHTML=h+summaryHTML();
+  else if(S.view==='options')v.innerHTML=h+optionsHTML();
+  else v.innerHTML=h+homeHTML();
 }
 const msg=(h,p)=>'<div class="msg"><h2>'+esc(h)+'</h2>'+(p?'<p class="small">'+esc(p)+'</p>':'')+'</div>';
 
