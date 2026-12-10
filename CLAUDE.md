@@ -1,0 +1,30 @@
+# Twin feeds: notes for Claude
+
+A feeding tracker for newborn twins, used by two tired parents on an iPad and an Android phone, often one-handed in the middle of the night. Read README.md for the stack, setup and environment variables. This file covers how to work on it.
+
+This repo is public. Never commit personal details (names, dates of birth, family links) or secrets.
+
+## House rules
+
+- **Never use em dashes**, in UI copy, notifications, commit messages or replies. Use a comma, a full stop or a new sentence.
+- Copy is short, calm and plain English. Nothing to read at 3am that isn't needed.
+- Every change must work on a phone (375px wide, touch) and on an iPad or desktop, in day and night mode. Check both.
+- Keep it simple. One obvious control beats settings and options.
+- Never print secrets. Never commit `.env*` files or `.setup-state.json`.
+- Commit messages say what changed for the parents, in one line.
+
+## How the app is built
+
+- `public/index.html` is the whole app: CSS and two inline scripts, no framework. `public/sw.js` opens it offline and shows the notifications.
+- `api/[fn].js` is the whole server, one Vercel function. `api/_db.js` talks to Neon. `db/schema.sql` is the database; run `npm run schema` after changing it.
+- Phones sync every 10 seconds and each sync redraws the view. Anything a parent is typing must survive a redraw: save it as they type, or leave a form alone while it is showing (see the naming screen in `renderView`).
+
+## Before pushing
+
+- After editing the page's scripts, run `npm run csp`. The Content Security Policy in `vercel.json` lists their hashes, and a stale hash leaves the app blank. `npm run check` verifies it; Vercel runs that check as the build, so a bad deploy fails instead of going live.
+- `npm test` must pass. It needs a local Postgres: `TEST_PG=postgres://user:password@127.0.0.1:5432 npm test`. CI runs it on every push.
+
+## Shipping
+
+- Production is the Vercel project `mumos`. When it is linked to GitHub, every push to `main` deploys. Otherwise `VERCEL_TOKEN=... VERCEL_TEAM=<team> npm run setup` deploys this folder, after running the checks.
+- There is no staging, and the parents rely on it at night, so check before shipping.

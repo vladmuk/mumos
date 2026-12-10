@@ -65,6 +65,20 @@ Each phone turns reminders on for itself. **Send a test** checks that they arriv
 - `db/schema.sql` creates the tables and functions. After changing it, run `npm run schema` to regenerate `api/_schema.js`. Anyone with the family link (the `join=` part) can see and log feeds, so only share it with family.
 - A feed is due at the start of the last feed plus that baby's interval. There's a reminder then, and another at 30 minutes overdue. Snoozing moves the reminder 15 minutes later. Reminders stop if nothing has been logged for 24 hours.
 
+## Checks and tests
+
+- `npm run check`: the page's scripts parse, and the Content Security Policy in `vercel.json` matches them. Vercel runs it as the build step, so a deploy that would leave the app blank fails instead.
+- `npm run csp`: updates those script hashes after you edit the page's scripts.
+- `npm test`: runs the whole app on your machine against a local Postgres: two simulated phones (setup, sync, offline, reminders, snooze, push), the reminder timing rules, first visits and edge cases, and forms surviving syncs. Run `npx playwright install chromium` once, then `TEST_PG=postgres://user:password@127.0.0.1:5432 npm test`.
+- GitHub Actions runs `npm test` on every push (`.github/workflows/test.yml`).
+
+## Security
+
+- Every response carries a Content Security Policy (only the page's own scripts can run), and the app can't be shown inside another site. Camera, microphone, location and payments are switched off.
+- Names and notes are escaped wherever they are shown. The server only runs a fixed list of database functions, with parameters, and turns away malformed family keys before they reach the database.
+- The reminders job only accepts `CRON_SECRET` as a Bearer token (as Vercel Cron sends it), never in the address.
+- See `AUDIT.md` for the latest review.
+
 ## Costs
 
 Neon's free plan gives each project 100 compute-hours a month, and the database sleeps when it isn't used. The reminders job works out when the next reminder is due and leaves the database asleep until then, so the free plan is enough. On Vercel, every-minute cron jobs need the Pro plan.
