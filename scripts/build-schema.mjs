@@ -47,6 +47,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const js = '// Generated from db/schema.sql by scripts/build-schema.mjs (npm run schema). Do not edit.\n' +
     `export const VERSION = ${JSON.stringify(version)};\n` +
     `export const STATEMENTS = [\n${statements.map(s => '  ' + JSON.stringify(s)).join(',\n')},\n];\n`;
-  fs.writeFileSync(new URL('api/_schema.js', root), js);
-  console.log(`api/_schema.js: ${statements.length} statements, version ${version}`);
+  const file = new URL('api/_schema.js', root);
+  if (process.argv.includes('--check')) {
+    if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== js) {
+      console.error('✗ api/_schema.js is out of date with db/schema.sql. Run: npm run schema');
+      process.exit(1);
+    }
+    console.log(`✓ api/_schema.js matches db/schema.sql (version ${version})`);
+  } else {
+    fs.writeFileSync(file, js);
+    console.log(`api/_schema.js: ${statements.length} statements, version ${version}`);
+  }
 }
