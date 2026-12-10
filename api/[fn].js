@@ -7,8 +7,16 @@
 //   GET  /api/reminders   run every minute by Vercel Cron (see vercel.json)
 //   POST /api/snooze      "Snooze 15 min" on a reminder notification
 //   POST /api/test-push   "Send a test" in Settings
+import { timingSafeEqual } from 'node:crypto';
 import { env, dbUrl, KEY_RE, clean, q, vapid, pushReady, sendTo, body } from './_db.js';
 import { message } from './_message.js';
+
+// A family key has a fixed shape. Anything else is turned away here, without waking the database.
+const keyOk = k => typeof k === 'string' && KEY_RE.test(k);
+const same = (a, b) => {
+  const x = Buffer.from(String(a)), y = Buffer.from(String(b));
+  return x.length === y.length && timingSafeEqual(x, y);
+};
 
 // The database functions a phone may call, with their arguments in order.
 const FNS = {
@@ -43,6 +51,7 @@ async function rpc(req, res) {
   const params = Object.hasOwn(FNS, fn) ? FNS[fn] : null;
   if (!params) return res.status(404).json({ message: 'unknown' });
   const a = args && typeof args === 'object' ? args : {};
+  if (params[0] && params[0][0] === 'p_key' && !keyOk(a.p_key)) return res.status(400).json({ message: 'bad_key' });
   const vals = params.map(([name]) => (a[name] == null ? null : typeof a[name] === 'object' ? JSON.stringify(a[name]) : String(a[name])));
   const sql = `select public.${fn}(${params.map(([, type], i) => `$${i + 1}::${type}`).join(', ')}) as r`;
   res.setHeader('Cache-Control', 'no-store');
@@ -87,9 +96,9 @@ function manifest(req, res) {
 // Run every minute. Sends one notification per family to every phone with reminders on.
 // Between reminders it answers from memory and leaves the database asleep.
 async function reminders(req, res) {
+  // Vercel Cron sends the secret as a Bearer token. It is never taken from the address, which can end up in logs.
   const secret = env('CRON_SECRET');
-  const given = req.headers.authorization === `Bearer ${secret}` || (req.query && req.query.secret === secret);
-  if (secret && !given) return res.status(401).json({ error: 'unauthorized' });
+  if (secret && !same(req.headers.authorization || '', `Bearer ${secret}`)) return res.status(401).json({ error: 'unauthorized' });
   if (!dbUrl()) return res.status(200).json({ skipped: 'no database' });
   const now = Date.now();
   const force = !!secret && req.query && 'force' in req.query;
@@ -106,7 +115,8 @@ async function reminders(req, res) {
     for (const [family, rows] of families) {
       const subs = await q('select * from public.tf_family_subs($1::uuid)', [family]);
       const payload = message(rows, Date.now());
-      const results = await Promise.all(subs.map(s => sendTo(s, payload)));
+      // One topic for reminders: a phone that was offline gets only the newest one, not a backlog.
+      const results = await Promise.all(subs.map(s => sendTo(s, payload, { topic: 'feed-reminder' })));
       sent += results.filter(x => x === 'sent').length;
     }
     const info = (await q('select public.tf_next_check() as r'))[0].r || {};
@@ -122,7 +132,8 @@ async function reminders(req, res) {
 async function snooze(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   const { key, babies } = body(req);
-  if (typeof key !== 'string' || !Array.isArray(babies)) return res.status(400).json({ error: 'bad_request' });
+  if (!Array.isArray(babies)) return res.status(400).json({ error: 'bad_request' });
+  if (!keyOk(key)) return res.status(403).json({ error: 'bad_key' });
   const until = Date.now() + 15 * 60000;
   try {
     for (const id of new Set(babies.filter(b => b === 'a' || b === 'b'))) {
@@ -141,6 +152,7 @@ async function testPush(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   const { key, endpoint } = body(req);
   if (typeof key !== 'string' || typeof endpoint !== 'string') return res.status(400).json({ error: 'bad_request' });
+  if (!keyOk(key)) return res.status(404).json({ error: 'not_found' });
   try {
     await pushReady(req);
     const subs = await q('select * from public.tf_sub_by_key($1::text, $2::text)', [key, endpoint]);
