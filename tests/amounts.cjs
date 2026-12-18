@@ -202,6 +202,27 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   ok(await len() === '31m' && (mins(se[1]) - mins(se[0]) + 1440) % 1440 === 31, '+5 min makes it 31m, and the times shown are 31 minutes apart: ' + se.join(' to '));
   await A.tap('#sheet [data-a="close"]');
 
+  // 7c. the time since the last feed stays inside the ring, on the phone and the iPad
+  const ringRoom = pg => pg.evaluate(() => {
+    const el = document.querySelector('.card [data-e="b"]');
+    if (!el || !/h/.test(el.textContent)) return null;
+    const d = el.closest('.dial').getBoundingClientRect(), cx = d.left + d.width / 2, cy = d.top + d.height / 2;
+    const r = document.createRange(); r.selectNodeContents(el); const tr = r.getBoundingClientRect();
+    const cs = getComputedStyle(el), cv = document.createElement('canvas').getContext('2d');
+    cv.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    const m = cv.measureText(el.textContent), base = tr.top + m.fontBoundingBoxAscent;
+    const xs = [tr.left - m.actualBoundingBoxLeft, tr.left + m.actualBoundingBoxRight], ys = [base - m.actualBoundingBoxAscent, base + m.actualBoundingBoxDescent];
+    const far = Math.max(...xs.flatMap(x => ys.map(y => Math.hypot(x - cx, y - cy))));
+    return { text: el.textContent, size: cs.fontSize, room: +((46 - 5) * d.width / 112 - far).toFixed(1) };
+  });
+  for (const [pg, name] of [[A, 'phone'], [B, 'iPad']]) {
+    await pg.goto(BASE + '/?join=' + KEY);
+    await pg.evaluate(() => document.fonts.ready);
+    let rr = null;
+    await until(async () => (rr = await ringRoom(pg)) !== null, 15000);
+    ok(rr && rr.room >= 2, 'on the ' + name + ', Ben’s time since his last feed sits inside the ring: ' + JSON.stringify(rr));
+  }
+
   // 8. the CSV has the amounts and the weights
   await A.goto(BASE + '/?join=' + KEY + '#options');
   await A.waitForSelector('[data-a="csv"]');

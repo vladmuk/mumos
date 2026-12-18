@@ -110,6 +110,7 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .due .arc{stroke:var(--due)}.over .arc{stroke:var(--over)}
 .lbl{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:2px}
 .big{font-size:22px;font-weight:800;line-height:1.1;white-space:nowrap}
+.big.h{font-size:18px}.big.hh{font-size:16px}
 .facts{display:grid;gap:4px;font-size:15px}
 .facts b{font-weight:800}
 .go{width:100%;min-height:68px;border:0;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 52%) var(--c);color:#fff;font-size:21px;font-weight:800;display:grid;place-content:center;line-height:1.15;padding:8px 16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 12px 24px -14px color-mix(in oklch,var(--c) 90%,transparent)}
@@ -225,7 +226,7 @@ input[type=text],input[type=date],input[type=datetime-local]{display:block;width
 .stack{display:grid;gap:14px}
 .state{display:flex;align-items:center;gap:8px;font-weight:800}
 .state i{width:10px;height:10px;border-radius:50%;background:var(--good);flex:none}
-@media(max-width:400px){.dial{width:96px;height:96px}.big{font-size:19px}.mid{gap:12px}}
+@media(max-width:400px){.dial{width:104px;height:104px}.big{font-size:19px}.big.h{font-size:16px}.big.hh{font-size:15px}.mid{gap:12px}}
 @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
 .card,.panel,.hl,.both,.foot .chip,.top::before,.sheet-in,.tabs,.wtip{background-color:var(--card)}
 }
@@ -297,6 +298,8 @@ const day0=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),
 const addDays=(t,n)=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n).getTime()};
 const dur=ms=>{const m=Math.floor(Math.max(0,ms)/MIN),h=Math.floor(m/60);return h?h+'h '+pad(m%60)+'m':m+'m'};
 const durUp=ms=>dur(Math.ceil(Math.max(0,ms)/MIN)*MIN);
+// The ring's hole is small, so a time with hours in it gets smaller digits to stay inside.
+const ringCls=t=>t.length>6?'big h hh':t.length>4?'big h':'big';
 // A finished feed runs from its start minute to its end minute, as the times are shown, so 15:36 to 16:02 always reads 26m.
 const fm=t=>Math.floor(t/MIN)*MIN,flen=(f,now)=>f.end==null?(now||Date.now())-f.start:fm(f.end)-fm(f.start);
 const tmr=ms=>{const s=Math.floor(Math.max(0,ms)/1e3),h=Math.floor(s/3600),m=Math.floor(s/60)%60;return(h?h+':'+pad(m):pad(m))+':'+pad(s%60)};
@@ -781,7 +784,7 @@ function cardHTML(b,now){
   const sg=suggest(b.id),sl=sugLabel(sg),ls=lastSide(b.id),p=dialP(b,s,now),L=s.last;
   return '<article class="card '+s.k+'" '+st+'>'+head+
     '<div class="mid"><div class="dial" aria-hidden="true"><svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="46" class="trk"/><circle cx="56" cy="56" r="46" class="arc" data-d="'+b.id+'" stroke-dasharray="'+CIRC.toFixed(1)+'" stroke-dashoffset="'+(CIRC*(1-p)).toFixed(1)+'"/></svg>'+
-    '<div class="lbl"><div class="big" data-e="'+b.id+'">'+(L?dur(now-L.start):'–')+'</div><div class="small">'+(L?'since last':'no feeds')+'</div></div></div>'+
+    '<div class="lbl">'+(t=>'<div class="'+ringCls(t)+'" data-e="'+b.id+'">'+t+'</div>')(L?dur(now-L.start):'–')+'<div class="small">'+(L?'since last':'no feeds')+'</div></div></div>'+
     '<div class="facts">'+(L?'<div><b>Last</b> '+clock(L.start)+' · '+esc(typeLabel(L))+(L.end!=null?' · '+dur(flen(L)):'')+' <button class="lnk" data-a="edit" data-f="'+L.id+'">Change<span class="vh"> '+esc(b.name)+'’s last feed</span></button></div><div><b>Due</b> '+clock(s.due)+'</div>':'<div>No feeds logged yet.</div>')+
     (ls?'<div class="small">Last breast side: '+SIDE[ls]+'</div>':'')+'</div></div>'+
     '<div class="acts2"><button class="go" data-a="start" data-b="'+b.id+'">Start feed'+(sl?'<small>'+sl+'</small>':'')+'</button>'+(s.k==='due'||s.k==='over'?'<button class="chip snz" data-a="snooze" data-b="'+b.id+'">Snooze<br>15 min</button>':'')+'</div></article>';
@@ -1240,7 +1243,7 @@ function tick(){
       const s=stat(b,now),q=x=>D.querySelector(x);
       const p=q('[data-p="'+b.id+'"]');if(p)p.textContent=pillText(s,now);
       if(s.k==='feed'){const t=q('[data-t="'+s.f.id+'"]');if(t)t.textContent=tmr(now-s.f.start);continue}
-      const e=q('[data-e="'+b.id+'"]');if(e&&s.last)e.textContent=dur(now-s.last.start);
+      const e=q('[data-e="'+b.id+'"]');if(e&&s.last){const t=dur(now-s.last.start);e.textContent=t;e.className=ringCls(t)}
       const d=q('[data-d="'+b.id+'"]');if(d)d.setAttribute('stroke-dashoffset',(CIRC*(1-dialP(b,s,now))).toFixed(1));
     }
   }
