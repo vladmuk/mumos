@@ -297,6 +297,8 @@ const day0=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),
 const addDays=(t,n)=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n).getTime()};
 const dur=ms=>{const m=Math.floor(Math.max(0,ms)/MIN),h=Math.floor(m/60);return h?h+'h '+pad(m%60)+'m':m+'m'};
 const durUp=ms=>dur(Math.ceil(Math.max(0,ms)/MIN)*MIN);
+// A finished feed runs from its start minute to its end minute, as the times are shown, so 15:36 to 16:02 always reads 26m.
+const fm=t=>Math.floor(t/MIN)*MIN,flen=(f,now)=>f.end==null?(now||Date.now())-f.start:fm(f.end)-fm(f.start);
 const tmr=ms=>{const s=Math.floor(Math.max(0,ms)/1e3),h=Math.floor(s/3600),m=Math.floor(s/60)%60;return(h?h+':'+pad(m):pad(m))+':'+pad(s%60)};
 const ivl=m=>Math.floor(m/60)+'h '+pad(m%60)+'m';
 const dayLabel=t=>{const d=day0(t),n=day0(Date.now());return d===n?'Today':d===addDays(n,-1)?'Yesterday':fDay.format(t)};
@@ -503,7 +505,7 @@ const act={
   stop(fid){
     const f=byId(fid);if(!f||f.end!=null||guard('x'+fid))return;
     const n={...f,end:Math.max(Date.now(),f.start)};
-    putF(n);setUndo(bname(f.baby)+' fed '+dur(n.end-n.start),()=>putF(f),n.id);
+    putF(n);setUndo(bname(f.baby)+' fed '+dur(flen(n)),()=>putF(f),n.id);
   },
   both(){
     const bs=babyList();if(bs.length<2||guard('both'))return;
@@ -780,7 +782,7 @@ function cardHTML(b,now){
   return '<article class="card '+s.k+'" '+st+'>'+head+
     '<div class="mid"><div class="dial" aria-hidden="true"><svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="46" class="trk"/><circle cx="56" cy="56" r="46" class="arc" data-d="'+b.id+'" stroke-dasharray="'+CIRC.toFixed(1)+'" stroke-dashoffset="'+(CIRC*(1-p)).toFixed(1)+'"/></svg>'+
     '<div class="lbl"><div class="big" data-e="'+b.id+'">'+(L?dur(now-L.start):'–')+'</div><div class="small">'+(L?'since last':'no feeds')+'</div></div></div>'+
-    '<div class="facts">'+(L?'<div><b>Last</b> '+clock(L.start)+' · '+esc(typeLabel(L))+(L.end!=null?' · '+dur(L.end-L.start):'')+' <button class="lnk" data-a="edit" data-f="'+L.id+'">Change<span class="vh"> '+esc(b.name)+'’s last feed</span></button></div><div><b>Due</b> '+clock(s.due)+'</div>':'<div>No feeds logged yet.</div>')+
+    '<div class="facts">'+(L?'<div><b>Last</b> '+clock(L.start)+' · '+esc(typeLabel(L))+(L.end!=null?' · '+dur(flen(L)):'')+' <button class="lnk" data-a="edit" data-f="'+L.id+'">Change<span class="vh"> '+esc(b.name)+'’s last feed</span></button></div><div><b>Due</b> '+clock(s.due)+'</div>':'<div>No feeds logged yet.</div>')+
     (ls?'<div class="small">Last breast side: '+SIDE[ls]+'</div>':'')+'</div></div>'+
     '<div class="acts2"><button class="go" data-a="start" data-b="'+b.id+'">Start feed'+(sl?'<small>'+sl+'</small>':'')+'</button>'+(s.k==='due'||s.k==='over'?'<button class="chip snz" data-a="snooze" data-b="'+b.id+'">Snooze<br>15 min</button>':'')+'</div></article>';
 }
@@ -817,8 +819,7 @@ function timelineHTML(){
 function selHTML(){
   const f=S.sel&&byId(S.sel);
   if(!f)return '<span class="small">Tap a block to see that feed.</span>';
-  const e=f.end==null?Date.now():f.end;
-  return '<span class="dot" style="--c:'+bcolor(f.baby)+'"></span><b>'+esc(bname(f.baby))+'</b><span>'+clock(f.start)+'–'+(f.end==null?'now':clock(f.end))+' · '+dur(e-f.start)+' · '+esc(typeLabel(f))+(f.note?' · '+esc(f.note):'')+'</span><button class="chip sm" data-a="edit" data-f="'+f.id+'">Edit</button>';
+  return '<span class="dot" style="--c:'+bcolor(f.baby)+'"></span><b>'+esc(bname(f.baby))+'</b><span>'+clock(f.start)+'–'+(f.end==null?'now':clock(f.end))+' · '+dur(flen(f))+' · '+esc(typeLabel(f))+(f.note?' · '+esc(f.note):'')+'</span><button class="chip sm" data-a="edit" data-f="'+f.id+'">Edit</button>';
 }
 function syncHTML(){
   const bs=babyList();if(bs.length<2)return '<p class="small">Add a second baby to compare rhythms.</p>';
@@ -863,8 +864,8 @@ function drawTL(){
 /* summary */
 function daySum(id,ds){
   const de=addDays(ds,1),now=Date.now(),all=feedsOf(id).slice().reverse(),inDay=[],gaps=[];
-  all.forEach((f,i)=>{if(f.start>=ds&&f.start<de){inDay.push(f);if(i>0)gaps.push(f.start-all[i-1].start)}});
-  const total=inDay.reduce((a,f)=>a+((f.end==null?now:f.end)-f.start),0),bot=inDay.filter(f=>f.kind==='bottle'),withMl=bot.filter(f=>f.ml);
+  all.forEach((f,i)=>{if(f.start>=ds&&f.start<de){inDay.push(f);if(i>0)gaps.push(fm(f.start)-fm(all[i-1].start))}});
+  const total=inDay.reduce((a,f)=>a+flen(f,now),0),bot=inDay.filter(f=>f.kind==='bottle'),withMl=bot.filter(f=>f.ml);
   return{n:inDay.length,total,longest:gaps.length?Math.max(...gaps):null,avg:gaps.length?gaps.reduce((a,b)=>a+b,0)/gaps.length:null,breast:inDay.filter(f=>f.kind==='breast').length,bm:inDay.filter(f=>typeKey(f)==='bm').length,formula:inDay.filter(f=>typeKey(f)==='formula').length,ml:withMl.reduce((a,f)=>a+f.ml,0),mlN:withMl.length,noMl:bot.length-withMl.length};
 }
 function summaryHTML(){
@@ -1011,7 +1012,7 @@ function historyHTML(){
     const stale=f.end==null&&!ends.has(f.id);
     h+='<li><button class="hrow" data-a="edit" data-f="'+esc(f.id)+'"><span class="ht">'+clock(f.start)+'<small>'+(f.end!=null?'– '+clock(f.end):stale?'no end time':'feeding')+'</small></span>'+
       '<span class="hm"><span class="hn"><span class="dot" style="--c:'+bcolor(f.baby)+'"></span>'+esc(bname(f.baby))+'</span><span class="small">'+esc(typeLabel(f))+(f.tandem?' · together':'')+(f.note?' · '+esc(f.note):'')+'</span></span>'+
-      '<span class="hd"'+(f.end==null&&!stale?' data-ld="'+esc(f.id)+'"':'')+'>'+(stale?'fix':dur((f.end==null?now:f.end)-f.start))+'</span></button></li>';
+      '<span class="hd"'+(f.end==null&&!stale?' data-ld="'+esc(f.id)+'"':'')+'>'+(stale?'fix':dur(flen(f,now)))+'</span></button></li>';
   }
   if(open)h+='</ul>';
   if(shown<fs.length)h+='<p style="text-align:center;margin-top:16px"><button class="chip" data-a="older">Show older feeds</button></p>';
@@ -1059,7 +1060,7 @@ function canShareFiles(){try{return!!(navigator.canShare&&navigator.canShare({fi
 function csv(){
   const q=v=>{let s=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return/[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const rows=[['Date','Baby','Start','End','Duration (min)','Type','Side or milk','Amount (ml)','Note','Fed together']];
-  for(const f of feeds().slice().reverse())rows.push([ymd(f.start),bname(f.baby),hm(f.start),f.end==null?'':hm(f.end),f.end==null?'':Math.round((f.end-f.start)/MIN),f.kind==='bottle'?'Bottle':'Breast',f.kind==='bottle'?(f.milk==='formula'?'Formula':f.milk==='bm'?'Breast milk':''):(f.side?SIDE[f.side]:''),f.ml||'',f.note,f.tandem?'yes':'']);
+  for(const f of feeds().slice().reverse())rows.push([ymd(f.start),bname(f.baby),hm(f.start),f.end==null?'':hm(f.end),f.end==null?'':flen(f)/MIN,f.kind==='bottle'?'Bottle':'Breast',f.kind==='bottle'?(f.milk==='formula'?'Formula':f.milk==='bm'?'Breast milk':''):(f.side?SIDE[f.side]:''),f.ml||'',f.note,f.tandem?'yes':'']);
   const ws=[...S.wmap.values()].sort((p,q)=>p.day<q.day?-1:p.day>q.day?1:p.baby<q.baby?-1:1);
   if(ws.length){rows.push([],['Date','Baby','Weight (kg)']);for(const w of ws)rows.push([w.day,bname(w.baby),(w.g/1000).toFixed(3)])}
   return rows.map(r=>r.map(q).join(',')).join('\r\n')+'\r\n';
@@ -1125,7 +1126,7 @@ function readSheet(){
 }
 // A new length keeps the start, unless the feed would then end in the future: then it ends now.
 function setDur(d,ms){const now=Date.now();d.end=d.start+ms;if(d.end>now){d.end=now;d.start=now-ms}}
-const lenTxt=d=>d.end!=null&&isFinite(d.end)&&isFinite(d.start)&&d.end>=d.start?dur(d.end-d.start):'–';
+const lenTxt=d=>d.end!=null&&isFinite(d.end)&&isFinite(d.start)&&d.end>=d.start?dur(fm(d.end)-fm(d.start)):'–';
 function paintSheet(){
   const sh=S.sheet,d=sh.d,bs=babyList();
   const seg=(a,v,l,on)=>'<button class="chip" data-a="'+a+'" data-v="'+v+'" aria-pressed="'+on+'">'+l+'</button>';
@@ -1156,7 +1157,7 @@ function sheetAct(a,v){
   else if(a==='send')d.end=Math.min(Date.now(),d.start+20*MIN);
   else if(a==='sopen')d.end=null;
   else if(a==='sdur'&&isFinite(d.start))setDur(d,v*MIN);
-  else if(a==='sadj'&&isFinite(d.start)&&d.end!=null&&isFinite(d.end))setDur(d,Math.min(4*HOUR,Math.max(MIN,d.end-d.start+v*MIN)));
+  else if(a==='sadj'&&isFinite(d.start)&&d.end!=null&&isFinite(d.end))setDur(d,Math.min(4*HOUR,Math.max(MIN,fm(d.end)-fm(d.start)+v*MIN)));
   else if(a==='snote'){const p=d.note?d.note.split(',').map(s=>s.trim()).filter(Boolean):[];const i=p.indexOf(v);if(i<0)p.push(v);else p.splice(i,1);d.note=p.join(', ')}
   paintSheet();
   // The sheet was drawn again: keep focus on the button that was pressed.

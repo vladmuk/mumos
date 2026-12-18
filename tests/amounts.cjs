@@ -186,6 +186,22 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   const stroke = await Dk.$eval('#wfig .wln', e => getComputedStyle(e).stroke);
   ok(stroke === 'rgb(139, 134, 254)', 'dark mode draws Ana’s line in light violet: ' + stroke);
 
+  // 7b. a feed's length always matches its times as shown: 12:36:40 to 13:02:10 reads 26m, not 25m
+  const ls = Math.floor((Date.now() - 3 * 3600000) / 60000) * 60000 + 40000;
+  ok((await rpc('tf_put_feed', { p: { id: 'lenchk1', baby: 'b', start: ls, end: ls + 25.5 * 60000, kind: 'breast', side: 'L' } })).status === 200, 'a feed whose times have seconds in them is saved');
+  await A.goto(BASE + '/?join=' + KEY + '#history');
+  await A.waitForSelector('[data-f="lenchk1"]');
+  const hr = (await A.textContent('[data-f="lenchk1"]')).replace(/\s+/g, ' ');
+  ok(/– \d\d:\d\d/.test(hr) && /26m/.test(hr), 'History gives it 26 minutes, the gap between its times: ' + hr);
+  await A.tap('[data-f="lenchk1"]');
+  await A.waitForSelector('#shL');
+  ok(await len() === '26m', 'the sheet agrees: ' + await len());
+  await A.tap('#sheet [data-a="sadj"][data-v="5"]');
+  const se = await A.evaluate(() => [document.getElementById('shS').value, document.getElementById('shE').value]);
+  const mins = v => { const [h, m] = v.split('T')[1].split(':').map(Number); return h * 60 + m; };
+  ok(await len() === '31m' && (mins(se[1]) - mins(se[0]) + 1440) % 1440 === 31, '+5 min makes it 31m, and the times shown are 31 minutes apart: ' + se.join(' to '));
+  await A.tap('#sheet [data-a="close"]');
+
   // 8. the CSV has the amounts and the weights
   await A.goto(BASE + '/?join=' + KEY + '#options');
   await A.waitForSelector('[data-a="csv"]');
@@ -194,6 +210,7 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   const lines = text.replace(/^\uFEFF/, '').split('\r\n');
   ok(lines[0] === 'Date,Baby,Start,End,Duration (min),Type,Side or milk,Amount (ml),Note,Fed together', 'CSV header: ' + lines[0]);
   ok(lines.some(l => /,Ana,.*,20,Bottle,Formula,110,/.test(l)), 'CSV row has 110 ml');
+  ok(lines.some(l => /,Ben,\d\d:\d\d,\d\d:\d\d,26,Breast,/.test(l)), 'CSV gives the feed with seconds 26 minutes too');
   ok(lines.includes('Date,Baby,Weight (kg)') && lines.includes(d0 + ',Ana,3.500') && lines.includes(d7 + ',Ben,3.010'), 'CSV lists the weights');
 
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
