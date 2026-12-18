@@ -10,6 +10,7 @@
 //   edge.cjs       first visits, wrong input, no database, security headers
 //   setupform.cjs  forms keep what was typed while syncs redraw the page
 //   signin.cjs     anyone can start a log; passkeys, signing out and deleting (on localhost)
+//   amounts.cjs    bottle amounts, changing how long a feed took, weekly weights and their chart
 // Uses ports 4444, 8790-8791, 8795-8798.
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -80,6 +81,7 @@ async function main() {
   step('First visits and edge cases', process.execPath, ['tests/edge.cjs']);
   step('Forms keep what was typed', process.execPath, ['tests/setupform.cjs']);
   step('Starting a log and coming back', process.execPath, ['tests/signin.cjs']);
+  step('Amounts, feed length and weights', process.execPath, ['tests/amounts.cjs']);
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 

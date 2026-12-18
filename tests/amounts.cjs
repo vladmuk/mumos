@@ -1,0 +1,203 @@
+// Amounts on bottle feeds, changing how long a feed took, and weekly weights,
+// on a phone (375px) and an iPad, against the local server with a fixed family key.
+const { chromium } = require('playwright');
+const fs = require('fs');
+const BASE = process.env.BASE || 'http://127.0.0.1:8797';
+const KEY = 'fk0123456789abcdef0123456789abcdef012345';
+const sql = q => fetch(BASE + '/__sql', { method: 'POST', body: q }).then(r => r.json());
+const rpc = (fn, args) => fetch(BASE + '/api/rpc', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fn, args: { p_key: KEY, ...args } }) })
+  .then(async r => ({ status: r.status, body: await r.text() }));
+let fails = 0;
+const ok = (b, m) => { console.log((b ? 'PASS ' : 'FAIL ') + m); if (!b) fails++; };
+const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await fn()) return true; } catch (e) { /* not yet */ } await new Promise(r => setTimeout(r, step)); } return false; };
+
+(async () => {
+  await sql('delete from weights'); await sql('delete from feeds'); await sql('delete from babies');
+  await rpc('tf_put_baby', { p: { id: 'a', name: 'Ana', color: '#5b47d6', interval: 180, order: 0 } });
+  await rpc('tf_put_baby', { p: { id: 'b', name: 'Ben', color: '#1b7f45', interval: 180, order: 1 } });
+  const browser = await chromium.launch();
+  const errs = [];
+  const mk = async (viewport, name, extra = {}) => {
+    const ctx = await browser.newContext({ viewport, locale: 'en-GB', timezoneId: 'Europe/London', deviceScaleFactor: 1, ...extra });
+    const page = await ctx.newPage();
+    page.on('pageerror', e => errs.push(name + ' pageerror: ' + e));
+    page.on('console', m => { if (m.type() === 'error') errs.push(name + ' console: ' + m.text()); });
+    return { ctx, page };
+  };
+  const A = (await mk({ width: 375, height: 812 }, 'phone', { hasTouch: true, isMobile: true })).page;
+  const B = (await mk({ width: 820, height: 1180 }, 'iPad')).page;
+  for (const p of [A, B]) { await p.goto(BASE + '/?join=' + KEY); await p.waitForSelector('.card [data-a="start"][data-b="a"]', { timeout: 15000 }); }
+  const feedRow = async () => (await sql("select ml, milk, kind, start_ms, end_ms from feeds where baby = 'a'"))[0];
+
+  // 1. a bottle with an amount, on the live card
+  await A.tap('.card [data-a="start"][data-b="a"]');
+  await A.waitForSelector('[data-a="stop"]');
+  ok(!(await A.$('.mls')), 'no amount buttons while it is a breast feed');
+  await A.tap('[data-a="type"][data-k="bottle"][data-v="formula"]');
+  await A.waitForSelector('.mls [data-a="ml"]');
+  const labels = await A.$$eval('.mls [data-a="ml"]', els => els.map(e => e.textContent));
+  ok(labels.join(',') === '70,75,80,90,100,110', 'amount buttons: ' + labels.join(','));
+  const boxes = await A.$$eval('.mls [data-a="ml"]', els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top), r.width, r.height]; }));
+  ok(new Set(boxes.map(b => b[0])).size === 1, 'all six fit on one row of a 375px phone');
+  ok(boxes.every(b => b[1] >= 44 && b[2] >= 44), 'each is at least 44px square: ' + JSON.stringify(boxes[0]));
+  await A.tap('[data-a="ml"][data-v="90"]');
+  ok(await A.getAttribute('[data-a="ml"][data-v="90"]', 'aria-pressed') === 'true', '90 shows as chosen');
+  ok(await until(async () => { const r = await feedRow(); return r.ml === 90 && r.milk === 'formula'; }), 'saved: 90 ml of formula');
+  await A.tap('[data-a="ml"][data-v="90"]');
+  ok(await until(async () => (await feedRow()).ml === null), 'tapping the chosen amount again clears it');
+  await A.tap('[data-a="ml"][data-v="110"]');
+  ok(await until(async () => (await feedRow()).ml === 110), 'saved: 110 ml');
+  // a phone still on the old page sends no amount when it saves the feed: the amount stays
+  const r0 = await feedRow();
+  const old = await rpc('tf_put_feed', { p: { id: (await sql("select id from feeds where baby = 'a'"))[0].id, baby: 'a', start: +r0.start_ms, end: null, kind: 'bottle', milk: 'formula', note: 'sleepy' } });
+  ok(old.status === 200 && (await feedRow()).ml === 110, 'a save without an amount (an older phone) keeps 110 ml');
+
+  // 2. stop, then change how long it took, straight from the toast
+  await A.waitForTimeout(400);
+  await A.tap('[data-a="stop"]');
+  await A.waitForSelector('#toast [data-a="edit"]');
+  ok(/^Ana fed /.test(await A.textContent('#toast span')), 'toast after Stop: ' + await A.textContent('#toast'));
+  await A.tap('#toast [data-a="edit"]');
+  await A.waitForSelector('#sheet [data-a="sadj"]');
+  ok(await A.isHidden('#toast'), 'the toast closes when the sheet opens');
+  ok(await A.getAttribute('#sheet [data-a="sml"][data-v="110"]', 'aria-pressed') === 'true', 'the sheet shows 110 ml');
+  const len = () => A.textContent('#shL').then(t => t.trim());
+  const m0 = parseInt(await len(), 10);
+  ok(m0 >= 0 && m0 < 2, 'how long it took: ' + await len());
+  await A.tap('#sheet [data-a="sadj"][data-v="5"]');
+  await A.tap('#sheet [data-a="sadj"][data-v="5"]');
+  ok(await len() === (m0 + 10) + 'm', 'two taps on +5 min: ' + await len());
+  ok(await A.evaluate(() => document.activeElement && document.activeElement.dataset.a === 'sadj'), 'focus stays on the +5 min button');
+  await A.tap('#sheet [data-a="sadj"][data-v="-5"]');
+  ok(await len() === (m0 + 5) + 'm', 'one tap on −5 min: ' + await len());
+  await A.tap('#sheet [data-a="sdur"][data-v="20"]');
+  ok(await len() === '20m', 'the 20 min button: ' + await len());
+  const ends = await A.evaluate(() => [document.getElementById('shS').value, document.getElementById('shE').value]);
+  await A.tap('#sheet [data-a="ssave"]');
+  ok(await until(async () => { const r = await feedRow(); return Math.round((r.end_ms - r.start_ms) / 60000) === 20; }), 'saved: the feed lasted 20 minutes');
+  const r1 = await feedRow();
+  ok(Math.abs(Date.now() - r1.end_ms) < 90000, 'it ends when Stop was pressed and starts 20 minutes before (' + ends.join(' to ') + ')');
+  ok(r1.ml === 110, 'the amount is kept');
+  // typing an end time updates how long, as you type
+  await A.tap('.card .facts [data-a="edit"]');
+  await A.waitForSelector('#shE');
+  const e2 = await A.evaluate(() => { const s = document.getElementById('shS').value; const [d, t] = s.split('T'); const [h, m] = t.split(':').map(Number); const x = new Date(d + 'T00:00'); x.setHours(h, m + 45); const p = n => String(n).padStart(2, '0'); return x.getFullYear() + '-' + p(x.getMonth() + 1) + '-' + p(x.getDate()) + 'T' + p(x.getHours()) + ':' + p(x.getMinutes()); });
+  await A.fill('#shE', e2);
+  ok(await len() === '45m', 'typing an end time 45 minutes after the start shows 45m: ' + await len());
+  await A.tap('#sheet [data-a="close"]');
+
+  // 3. the card, the next suggestion, History and the other phone
+  const facts = await A.textContent('.card .facts');
+  ok(/Bottle · formula · 110 ml · 20m/.test(facts), 'the card shows the last feed: ' + facts.replace(/\s+/g, ' '));
+  const sg = await A.textContent('.card [data-a="start"][data-b="a"]');
+  ok(/Bottle · formula/.test(sg) && !/ml/.test(sg), 'the next feed suggests a bottle of formula, with no amount chosen for you: ' + sg);
+  ok(await until(async () => /110 ml/.test(await B.textContent('.card')), 25000), 'the iPad shows the amount after it syncs');
+
+  // 4. Summary: milk from bottles
+  await A.goto(BASE + '/?join=' + KEY + '#summary');
+  await A.waitForSelector('.tiles.six');
+  const tiles = await A.$$eval('.panel .tile', els => els.map(e => e.textContent));
+  ok(tiles.some(t => t.includes('Bottle milk') && t.includes('110 ml')) && tiles.some(t => t.includes('Per bottle') && t.includes('110 ml')), 'Summary: bottle milk 110 ml, per bottle 110 ml');
+
+  // 5. weights
+  const day = n => A.evaluate(n => { const d = new Date(); d.setDate(d.getDate() - n); const p = x => String(x).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }, n);
+  const [d0, d7] = [await day(0), await day(7)];
+  ok(/Weigh them each week/.test(await A.textContent('#view')), 'an empty Weight panel says what to do');
+  await A.tap('[data-a="wadd"]');
+  await A.waitForSelector('#wGa');
+  await A.fill('#wD', d7); await A.fill('#wGa', '3,2'); await A.fill('#wGb', '3010');
+  await A.tap('[data-a="wsave"]');
+  ok(await until(async () => (await sql('select count(*)::int n from weights'))[0].n === 2), 'two weights saved: 3,2 kg and 3010 g');
+  await A.tap('[data-a="wadd"]');
+  await A.waitForSelector('#wGa');
+  ok(await A.inputValue('#wD') === d0, 'a new weight is for today');
+  await A.fill('#wGa', 'heavy');
+  await A.tap('[data-a="wsave"]');
+  ok(/Check Ana’s weight/.test(await A.textContent('#shErr')), 'wrong input is explained: ' + await A.textContent('#shErr'));
+  await A.fill('#wGa', '3.45');
+  await A.press('#wGa', 'Enter'); // Enter saves; Ben left blank
+  ok(await until(async () => (await sql("select grams from weights where baby = 'a' order by day desc limit 1"))[0].grams === 3450), 'Enter saves; only Ana is weighed today');
+  const db = await sql('select baby, day::text d, grams g from weights order by day, baby');
+  ok(JSON.stringify(db) === JSON.stringify([{ baby: 'a', d: d7, g: 3200 }, { baby: 'b', d: d7, g: 3010 }, { baby: 'a', d: d0, g: 3450 }]), 'weights in the database: ' + JSON.stringify(db));
+  await A.waitForSelector('#wfig svg .wln');
+  const tl = await A.$$eval('.tiles.two .tile', els => els.map(e => e.textContent));
+  ok(tl[0].includes('3.45 kg') && tl[0].includes('+250 g in 7 days'), 'Ana: 3.45 kg, +250 g in 7 days: ' + tl[0]);
+  ok(tl[1].includes('3.01 kg'), 'Ben: 3.01 kg: ' + tl[1]);
+  const chart = await A.evaluate(() => { const s = document.querySelector('#wfig svg'); return { lines: s.querySelectorAll('.wln').length, circles: s.querySelectorAll('circle.wpt').length, squares: s.querySelectorAll('rect.wpt').length, names: [...s.querySelectorAll('.nm')].map(t => t.textContent), label: s.getAttribute('aria-label') }; });
+  ok(chart.lines === 1 && chart.circles === 2 && chart.squares === 1, 'chart: one line for Ana (circles), a square for Ben: ' + JSON.stringify(chart));
+  ok(chart.names.join(',') === 'Ana,Ben', 'each baby is named at the end of the line');
+  ok(/Ana: 3.20 kg on .*, 3.45 kg on /.test(chart.label), 'the chart has a text summary: ' + chart.label);
+  const rows = await A.$$eval('.wt tbody tr', els => els.map(e => e.textContent));
+  ok(rows.length === 2 && rows[0].startsWith('Today') && rows[0].includes('3.45 kg') && rows[1].includes('3.20 kg') && rows[1].includes('3.01 kg'), 'the table lists each day: ' + JSON.stringify(rows));
+  // a tap on the chart shows the nearest day, and it stays through a background sync
+  await A.$eval('#wfig', e => e.scrollIntoView({ block: 'center' }));
+  const bb = await (await A.$('#wfig')).boundingBox();
+  await A.tap('#wfig svg', { position: { x: bb.width - 90, y: 60 } });
+  await A.waitForSelector('#wfig .wtip:not([hidden])', { timeout: 5000 });
+  const tip = await A.textContent('#wfig .wtip');
+  ok(/Today/.test(tip) && /Ana 3.45 kg/.test(tip) && /Ben –/.test(tip), 'tooltip lists both babies: ' + tip);
+  await A.waitForTimeout(11000);
+  ok(await A.isVisible('#wfig .wtip'), 'the tooltip stays through a background sync');
+  await A.tap('.wt thead th');
+  ok(await A.isHidden('#wfig .wtip'), 'a tap anywhere else hides it');
+  // keyboard
+  await A.focus('#wfig svg');
+  await A.keyboard.press('Home');
+  ok(/Ana 3.20 kg/.test(await A.textContent('#wfig .wtip')) && /Ben 3.01 kg/.test(await A.textContent('#wfig .wtip')), 'Home steps to the first weighing');
+  await A.keyboard.press('End');
+  ok(/Today/.test(await A.textContent('#wfig .wtip')), 'End steps to the latest');
+  // edit, delete and undo
+  await A.tap('.wt tbody tr:first-child [data-a="wedit"]');
+  await A.waitForSelector('#wGa');
+  ok((await A.textContent('#shT')).includes('Ana’s weight') && await A.inputValue('#wGa') === '3.45', 'editing shows Ana’s weight: 3.45');
+  await A.fill('#wGa', '3.5'); await A.tap('[data-a="wsave"]');
+  ok(await until(async () => (await sql(`select grams from weights where baby = 'a' and day = '${d0}'`))[0].grams === 3500), 'changed to 3.5 kg');
+  await A.tap('.wt tbody tr:last-child td:last-child [data-a="wedit"]');
+  await A.waitForSelector('[data-a="wdel"]');
+  await A.tap('[data-a="wdel"]');
+  ok(await until(async () => (await sql("select count(*)::int n from weights where baby = 'b' and not deleted"))[0].n === 0), 'Ben’s weight deleted');
+  await A.tap('#toast [data-a="undo"]');
+  ok(await until(async () => (await sql("select count(*)::int n from weights where baby = 'b' and not deleted"))[0].n === 1), 'Undo brings it back');
+  await A.tap('[data-a="wadd"]');
+  await A.waitForSelector('#wD');
+  const future = await day(-2);
+  await A.fill('#wD', future); await A.fill('#wGa', '3.6'); await A.tap('[data-a="wsave"]');
+  ok(/future/.test(await A.textContent('#shErr')), 'a day in the future is refused');
+  await A.keyboard.press('Escape');
+  // the iPad gets the weights too
+  await B.goto(BASE + '/?join=' + KEY + '#summary');
+  ok(await until(async () => (await B.$$('#wfig svg .wpt')).length === 3, 25000), 'the iPad draws the same weights');
+
+  // 6. a phone whose saved copy is from before weights fetches everything once
+  const now = JSON.parse((await rpc('tf_sync', { p_since: new Date().toISOString() })).body).now;
+  const C = (await mk({ width: 390, height: 844 }, 'upgraded phone')).page;
+  await C.addInitScript(([key, since]) => {
+    if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1');
+    localStorage.setItem('twinfeeds.key', key);
+    localStorage.setItem('twinfeeds.cache', JSON.stringify({ key, since, babies: { a: { name: 'Ana', color: '#5b47d6', interval: 180, order: 0 }, b: { name: 'Ben', color: '#1b7f45', interval: 180, order: 1 } }, feeds: [] }));
+  }, [KEY, now]);
+  await C.goto(BASE + '/#summary');
+  ok(await until(async () => (await C.$$('.wt tbody tr')).length === 2), 'an updated phone shows weights added before it updated');
+
+  // 7. dark mode: chart lines in the lighter version of each colour
+  const Dk = (await mk({ width: 820, height: 1180 }, 'dark', { colorScheme: 'dark' })).page;
+  await Dk.goto(BASE + '/?join=' + KEY + '#summary');
+  await Dk.waitForSelector('#wfig svg .wln');
+  const stroke = await Dk.$eval('#wfig .wln', e => getComputedStyle(e).stroke);
+  ok(stroke === 'rgb(139, 134, 254)', 'dark mode draws Ana’s line in light violet: ' + stroke);
+
+  // 8. the CSV has the amounts and the weights
+  await A.goto(BASE + '/?join=' + KEY + '#options');
+  await A.waitForSelector('[data-a="csv"]');
+  const [dl] = await Promise.all([A.waitForEvent('download'), A.tap('[data-a="csv"]')]);
+  const text = fs.readFileSync(await dl.path(), 'utf8');
+  const lines = text.replace(/^\uFEFF/, '').split('\r\n');
+  ok(lines[0] === 'Date,Baby,Start,End,Duration (min),Type,Side or milk,Amount (ml),Note,Fed together', 'CSV header: ' + lines[0]);
+  ok(lines.some(l => /,Ana,.*,20,Bottle,Formula,110,/.test(l)), 'CSV row has 110 ml');
+  ok(lines.includes('Date,Baby,Weight (kg)') && lines.includes(d0 + ',Ana,3.500') && lines.includes(d7 + ',Ben,3.010'), 'CSV lists the weights');
+
+  ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+  await browser.close();
+  console.log(fails ? `${fails} FAILED` : 'ALL PASS');
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

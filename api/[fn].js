@@ -33,11 +33,13 @@ const FNS = {
   tf_sync: [['p_key', 'text'], ['p_since', 'timestamptz']],
   tf_put_feed: [['p_key', 'text'], ['p', 'jsonb']],
   tf_del_feed: [['p_key', 'text'], ['p_id', 'text']],
+  tf_put_weight: [['p_key', 'text'], ['p', 'jsonb']],
+  tf_del_weight: [['p_key', 'text'], ['p_id', 'text']],
   tf_put_baby: [['p_key', 'text'], ['p', 'jsonb']],
   tf_put_sub: [['p_key', 'text'], ['p_endpoint', 'text'], ['p_p256dh', 'text'], ['p_auth', 'text']],
   tf_del_sub: [['p_key', 'text'], ['p_endpoint', 'text']],
 };
-const NO_RESULT = new Set(['tf_put_feed', 'tf_del_feed', 'tf_put_baby', 'tf_put_sub', 'tf_del_sub', 'tf_delete_family']);
+const NO_RESULT = new Set(['tf_put_feed', 'tf_del_feed', 'tf_put_weight', 'tf_del_weight', 'tf_put_baby', 'tf_put_sub', 'tf_del_sub', 'tf_delete_family']);
 const CHANGES_REMINDERS = new Set(['tf_put_feed', 'tf_del_feed', 'tf_put_baby']);
 
 // When the reminders job next needs the database (ms). Kept in memory so the database

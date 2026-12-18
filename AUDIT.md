@@ -40,6 +40,6 @@ A full review of the app and its setup against current best practice: security, 
    If it's climbing, keep the next-check time in a shared cache, or run the job every 5 minutes.
 3. **Rare late reminder (low).** A reminder could arrive up to 30 minutes late when all of these happen together: the feed interval is shortened, or a feed is edited or deleted so the next one is due sooner, and Vercel happened to run two copies of the function. An overdue reminder is unaffected.
 4. **Family link in logs (low).** The link carries the key in the address, so it appears in Vercel's request logs, which your Vercel team can see. That's fine for a family app. It could move into the part of the address after `#`, which is never sent to the server.
-5. **One-handed reach (low, your call).** The view tabs sit at the top of the screen, which is a stretch one-handed on the Pixel. A bottom bar like VM OS's would be easier to reach.
+5. **One-handed reach (done).** On phones the view tabs now float at the bottom of the screen, as in VM OS.
 6. **Backups (low).** Neon keeps a short restore window on the free plan. "Download CSV", under Export in Settings, is the simple extra backup, for example once a week.
 7. **Passkey sign-in can be crowded out (low, added with sign-in).** Anyone can ask for a passkey sign-in challenge. If someone asked for 2,000 within 5 minutes, passkey sign-in would pause until they expire. The family link still works, and phones already in are unaffected. A limit per address, like the one on starting new feed logs, would close it.

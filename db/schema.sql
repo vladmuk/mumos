@@ -54,6 +54,21 @@ create table if not exists public.feeds (
   primary key (family_id, id)
 );
 create index if not exists feeds_by_update on public.feeds (family_id, updated_at);
+-- How much a bottle feed was, in ml (the buttons offer 70 to 110).
+alter table public.feeds add column if not exists ml int check (ml is null or ml between 1 and 1000);
+
+-- Weights, entered about once a week. Kept like feeds: soft-deleted, synced by updated_at.
+create table if not exists public.weights (
+  family_id uuid not null references public.families(id) on delete cascade,
+  id text not null check (id ~ '^[A-Za-z0-9_-]{1,64}$'),
+  baby text not null check (baby in ('a','b')),
+  day date not null,
+  grams int not null check (grams between 300 and 30000),
+  deleted boolean not null default false,
+  updated_at timestamptz not null default now(),
+  primary key (family_id, id)
+);
+create index if not exists weights_by_update on public.weights (family_id, updated_at);
 create index if not exists feeds_by_start on public.feeds (family_id, baby, start_ms desc) where not deleted;
 
 create table if not exists public.push_subs (
@@ -109,6 +124,8 @@ drop trigger if exists feeds_touch on public.feeds;
 create trigger feeds_touch before insert or update on public.feeds for each row execute function public.tf_touch();
 drop trigger if exists babies_touch on public.babies;
 create trigger babies_touch before insert or update on public.babies for each row execute function public.tf_touch();
+drop trigger if exists weights_touch on public.weights;
+create trigger weights_touch before insert or update on public.weights for each row execute function public.tf_touch();
 
 -- ---------- functions the phones call (through /api/rpc, with the family key) ----------
 
@@ -163,7 +180,7 @@ begin
   return k;
 end $$;
 
--- Delete a whole feed log, for every phone: babies, feeds, reminders and passkeys.
+-- Delete a whole feed log, for every phone: babies, feeds, weights, reminders and passkeys.
 create or replace function public.tf_delete_family(p_key text) returns void
 language plpgsql volatile set search_path = public as $$
 begin
@@ -184,9 +201,13 @@ begin
       from babies b where b.family_id = fid and (p_since is null or b.updated_at > p_since - interval '10 seconds')), '[]'::jsonb),
     'feeds', coalesce((
       select jsonb_agg(jsonb_build_object('id', f.id, 'baby', f.baby, 'start', f.start_ms, 'end', f.end_ms, 'kind', f.kind,
-        'side', f.side, 'milk', f.milk, 'note', f.note, 'tandem', f.tandem, 'deleted', f.deleted))
+        'side', f.side, 'milk', f.milk, 'ml', f.ml, 'note', f.note, 'tandem', f.tandem, 'deleted', f.deleted))
       from feeds f where f.family_id = fid
-        and (case when p_since is null then not f.deleted else f.updated_at > p_since - interval '10 seconds' end)), '[]'::jsonb)
+        and (case when p_since is null then not f.deleted else f.updated_at > p_since - interval '10 seconds' end)), '[]'::jsonb),
+    'weights', coalesce((
+      select jsonb_agg(jsonb_build_object('id', w.id, 'baby', w.baby, 'day', w.day, 'g', w.grams, 'deleted', w.deleted))
+      from weights w where w.family_id = fid
+        and (case when p_since is null then not w.deleted else w.updated_at > p_since - interval '10 seconds' end)), '[]'::jsonb)
   );
 end $$;
 
@@ -195,14 +216,17 @@ language plpgsql volatile set search_path = public as $$
 declare fid uuid := tf_check(p_key);
         k text := p->>'kind';
 begin
-  insert into feeds as f (family_id, id, baby, start_ms, end_ms, kind, side, milk, note, tandem, deleted, updated_at)
+  insert into feeds as f (family_id, id, baby, start_ms, end_ms, kind, side, milk, ml, note, tandem, deleted, updated_at)
   values (fid, p->>'id', p->>'baby', (p->>'start')::numeric::bigint, (p->>'end')::numeric::bigint, k,
           case when k = 'breast' then nullif(p->>'side', '') end,
           case when k = 'bottle' then nullif(p->>'milk', '') end,
+          case when k = 'bottle' then (p->>'ml')::numeric::int end,
           coalesce(left(p->>'note', 300), ''), nullif(p->>'tandem', ''), false, now())
   on conflict (family_id, id) do update set
     baby = excluded.baby, start_ms = excluded.start_ms, end_ms = excluded.end_ms, kind = excluded.kind,
     side = excluded.side, milk = excluded.milk, note = excluded.note, tandem = excluded.tandem,
+    -- a phone from before amounts sends no 'ml': keep what the other phone set
+    ml = case when excluded.kind <> 'bottle' then null when p ? 'ml' then excluded.ml else f.ml end,
     deleted = false, updated_at = now();
 end $$;
 
@@ -211,6 +235,23 @@ language plpgsql volatile set search_path = public as $$
 declare fid uuid := tf_check(p_key);
 begin
   update feeds set deleted = true, updated_at = now() where family_id = fid and id = p_id;
+end $$;
+
+create or replace function public.tf_put_weight(p_key text, p jsonb) returns void
+language plpgsql volatile set search_path = public as $$
+declare fid uuid := tf_check(p_key);
+begin
+  insert into weights (family_id, id, baby, day, grams, deleted, updated_at)
+  values (fid, p->>'id', p->>'baby', (p->>'day')::date, (p->>'g')::numeric::int, false, now())
+  on conflict (family_id, id) do update set
+    baby = excluded.baby, day = excluded.day, grams = excluded.grams, deleted = false, updated_at = now();
+end $$;
+
+create or replace function public.tf_del_weight(p_key text, p_id text) returns void
+language plpgsql volatile set search_path = public as $$
+declare fid uuid := tf_check(p_key);
+begin
+  update weights set deleted = true, updated_at = now() where family_id = fid and id = p_id;
 end $$;
 
 create or replace function public.tf_put_baby(p_key text, p jsonb) returns void

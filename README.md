@@ -3,11 +3,15 @@
 A feeding tracker for newborn twins, made for two tired parents and one free hand.
 
 - A big **Start feed** button per baby, with a live timer, Stop, side or bottle type, quick notes and "started earlier? −5 min"
+- **Bottle amounts** in one tap: 70, 75, 80, 90, 100 or 110 ml
+- **Change how long a feed took** after Stop: tap Change on the message, or next to the last feed on the card, then −5 or +5 min, or 5 to 45 min
+- **Weights** for each baby, about once a week, in Summary: the latest, the change since last time, a chart and a table
 - **Start both together** for tandem feeds (opposite sides)
 - A dial per baby counting to the next feed, measured from the **start** of the last feed (default 3 h, 2–4 h per baby)
 - **Reminders on both phones** when a feed is due and again at 30 minutes overdue, even with the phone locked, with **Snooze 15 min**
-- A 24-hour timeline, daily summaries (feeds, feeding time, longest gap, average interval), and history by day with edit and delete
-- Undo for the last action, dim night mode (automatic 8pm–7am), CSV export
+- A 24-hour timeline, daily summaries (feeds, feeding time, longest gap, average interval, milk from bottles), and history by day with edit and delete
+- Undo for the last action, dim night mode (automatic 8pm–7am), CSV export (feeds, amounts and weights)
+- A frosted-glass look over a soft glow in the twins' colours. On phones the tabs sit at the bottom, in thumb reach.
 - **Anyone can start a feed log** in one tap: no email, no password. Each family's log is its own.
 - **Coming back** on a new or reset phone takes a **passkey** (Face ID, a fingerprint or the screen lock) or the family link. Sign out and delete are in Settings.
 - Works offline and syncs when back online.
@@ -81,7 +85,7 @@ Each phone turns reminders on for itself. **Send a test** checks that they arriv
 
 - `npm run check`: the page's scripts parse, and the Content Security Policy in `vercel.json` matches them. Vercel runs it as the build step, so a deploy that would leave the app blank fails instead.
 - `npm run csp`: updates those script hashes after you edit the page's scripts.
-- `npm test`: runs the whole app on your machine against a local Postgres: two simulated phones (setup, sync, offline, reminders, snooze, push), the reminder timing rules, first visits and edge cases, forms surviving syncs, and starting a log and coming back (passkeys through Chromium's virtual authenticator, signing out, deleting). Run `npx playwright install chromium` once, then `TEST_PG=postgres://user:password@127.0.0.1:5432 npm test`.
+- `npm test`: runs the whole app on your machine against a local Postgres: two simulated phones (setup, sync, offline, reminders, snooze, push), the reminder timing rules, first visits and edge cases, forms surviving syncs, starting a log and coming back (passkeys through Chromium's virtual authenticator, signing out, deleting), and bottle amounts, changing a feed's length and weights. Run `npx playwright install chromium` once, then `TEST_PG=postgres://user:password@127.0.0.1:5432 npm test`.
 - GitHub Actions runs `npm test` on every push (`.github/workflows/test.yml`).
 
 ## Security

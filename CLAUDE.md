@@ -18,7 +18,9 @@ This repo is public. Never commit personal details (names, dates of birth, famil
 - `public/index.html` is the whole app: CSS and two inline scripts, no framework. `public/sw.js` opens it offline and shows the notifications.
 - `api/[fn].js` is the whole server, one Vercel function. `api/_db.js` talks to Neon. `db/schema.sql` is the database; run `npm run schema` after changing it.
 - Passkeys go through `/api/passkey` and `@simplewebauthn/server`. The phone fetches the passkey options before the tap (`pkPrefetch`), because Safari only opens the passkey prompt straight from a tap. Keep `navigator.credentials` calls first in the click handler.
-- Phones sync every 10 seconds and each sync redraws the view. Anything a parent is typing must survive a redraw: save it as they type, or leave a form alone while it is showing (see the naming screen in `renderView`).
+- Phones sync every 10 seconds, and a sync redraws the view when something in it changed (`renderView` compares the new HTML with the last). Anything a parent is typing must survive a redraw: save it as they type, or leave a form alone while it is showing (see the naming screen in `renderView`).
+- The look is glass, as in VM OS: frosted panels (`--glass`, `backdrop-filter`) over a glow in the twins' colours. Keep the fallbacks for phones without blur and for reduced transparency or more contrast. On phones the tabs float at the bottom.
+- Charts follow the dataviz rules: lines 2px, markers with a ring, names at the line ends, a table with the same numbers, and in dark mode the lighter colour of each pair in `COLORS`. Never colour alone: the first twin has circles, the second squares.
 
 ## Before pushing
 
