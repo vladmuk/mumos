@@ -11,6 +11,7 @@
 //   setupform.cjs  forms keep what was typed while syncs redraw the page
 //   signin.cjs     anyone can start a log; passkeys, signing out and deleting (on localhost)
 //   amounts.cjs    bottle amounts, changing how long a feed took, weekly weights and their chart
+//   layout.cjs     how the screens fit on phones and the iPad: both twins in view, Save in reach, the top bar
 // Uses ports 4444, 8790-8791, 8795-8798.
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -82,6 +83,7 @@ async function main() {
   step('Forms keep what was typed', process.execPath, ['tests/setupform.cjs']);
   step('Starting a log and coming back', process.execPath, ['tests/signin.cjs']);
   step('Amounts, feed length and weights', process.execPath, ['tests/amounts.cjs']);
+  step('How the screens fit', process.execPath, ['tests/layout.cjs']);
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 

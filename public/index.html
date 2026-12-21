@@ -53,13 +53,14 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 .bar{max-width:980px;margin:0 auto;display:flex;align-items:center;gap:4px;padding:8px 8px 4px 16px}
 .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-size:18px;font-weight:800;white-space:nowrap}
 .brand svg{width:28px;height:20px;flex:none}
-.sync{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--ink2);margin-right:4px;white-space:nowrap}
-.sync i{width:8px;height:8px;border-radius:50%;background:var(--due)}
+.sync{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 8px;border:0;border-radius:12px;background:none;font-size:13px;font-weight:700;color:var(--ink2);white-space:nowrap}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--due);flex:none}
 .sync.ok i{background:var(--good)}
+.bar.tight .brand span{display:none}
 .ib{width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--ink2);display:grid;place-items:center;flex:none;text-decoration:none}
 .ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ib[aria-pressed=true],.ib[aria-current=page]{color:var(--ink);background:var(--chip)}
-.undo{min-height:40px;border:0;border-radius:12px;background:var(--chip);padding:0 14px;font-weight:800;font-size:14px}
+.undo{flex:none;min-height:40px;border:0;border-radius:12px;background:var(--chip);padding:0 14px;font-weight:800;font-size:14px}
 .tabs{display:flex;gap:4px}
 .tabs a{flex:1;display:flex;align-items:center;justify-content:center;gap:2px;border-radius:12px;color:var(--ink2);text-decoration:none;font-weight:800;font-size:15px}
 .tabs svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -86,7 +87,7 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .tabs a{min-height:40px}
 .tabs a[aria-current=page]{background:var(--glass2);box-shadow:inset 0 1px 0 var(--hl),0 1px 3px rgba(40,28,14,.16)}
 }
-.cards{display:grid;gap:14px}
+.cards{display:grid;gap:14px;align-items:start}
 @media(min-width:720px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .card,.panel,.hl{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--hl),var(--shadow)}
 .card{--c:#5b47d6;border-radius:24px;padding:16px;display:grid;gap:14px;align-content:start}
@@ -94,7 +95,7 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .card.due{border-color:color-mix(in oklch,var(--due) 45%,transparent)}
 .card.over{border-color:color-mix(in oklch,var(--over) 50%,transparent)}
 .head{display:flex;align-items:center;gap:10px}
-.dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--mc,var(--c));flex:none}
 .name{font-size:22px;font-weight:800;line-height:1.1;overflow-wrap:anywhere}
 .pill{margin-left:auto;white-space:nowrap;font-weight:800;font-size:14px;padding:6px 12px;border-radius:999px;background:var(--chip)}
 .due .pill{background:var(--dueBg);color:var(--due)}
@@ -106,7 +107,7 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .dial{position:relative;width:112px;height:112px;flex:none}
 .dial svg{width:100%;height:100%;transform:rotate(-90deg)}
 .trk{fill:none;stroke:var(--chip);stroke-width:10}
-.arc{fill:none;stroke:var(--c);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .6s}
+.arc{fill:none;stroke:var(--mc,var(--c));stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .6s}
 .due .arc{stroke:var(--due)}.over .arc{stroke:var(--over)}
 .lbl{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:2px}
 .big{font-size:22px;font-weight:800;line-height:1.1;white-space:nowrap}
@@ -125,20 +126,26 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .live{display:flex;align-items:center;gap:12px}.live .go{width:136px;flex:none}.live>div{flex:1}
 .acts2{display:flex;gap:10px}.acts2 .go{flex:1}.acts2 .snz{flex:none;display:grid;place-content:center;text-align:center;white-space:normal;line-height:1.2;min-height:68px;border-radius:18px;padding:0 14px}
 .timer{font-size:clamp(52px,15vw,68px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.grp{display:grid;gap:6px}
 .gl{font-size:13px;font-weight:800;color:var(--ink2)}
 .mls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .mls .chip{padding:0;justify-content:center}
+/* the live card's choices: a short label beside each row, so a feeding twin's card leaves room for the other one */
+.opts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;align-items:start}
+.opts .row{gap:6px}
+.opts>.gl{display:flex;align-items:center;min-height:44px}.opts>.gl.sm{min-height:40px}
+.mlr{grid-column:1/-1;display:flex;align-items:center;gap:8px}
+.mlr .gl{flex:none}.mlr .mls{flex:1;gap:4px}
+@media(max-width:719px){.notes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:-5px -16px -5px -5px;padding:5px 16px 5px 5px}.notes::-webkit-scrollbar{display:none}.notes .chip{flex:none}}
 .lnk{border:0;background:none;padding:0 4px;min-height:36px;color:var(--ink);text-decoration:underline;font-weight:700;font-size:13px}
 .both{width:100%;min-height:60px;margin-top:14px;border-radius:18px;border:2px solid var(--on);background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 1px 0 var(--hl),var(--shadow);font-size:18px;font-weight:800}
 .foot{margin-top:16px;text-align:center}
 .foot .chip{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 1px 0 var(--hl),var(--shadow)}
 .panel{border-radius:24px;padding:16px;display:grid;gap:12px}
 .panel h2{font-size:20px;font-weight:800}
-.todo{margin-bottom:14px}
+.todo{margin-top:16px}
 .hd2{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .todo .t{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line)}
-.todo .t>div{display:grid;gap:2px;flex:1 1 220px}
+.todo .t>div{display:grid;gap:2px;flex:1 1 160px}
 .todo b{font-weight:800}
 .fig{position:relative;height:150px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -159,6 +166,10 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .ws{--sc:var(--s)}
 :root[data-theme=dark] .ws,:root.night .ws{--sc:var(--sd)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ws{--sc:var(--sd)}}
+/* by night each baby's dot and ring use the lighter colour of the pair, so they stay visible on the dark glass */
+:root[data-theme=dark] :is(.dot,.arc,.tdot),:root.night :is(.dot,.arc,.tdot){--mc:var(--cl)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.dot,.arc,.tdot){--mc:var(--cl)}}
+.tdot{fill:var(--mc,var(--c))}
 .wk{display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--sc)}
 .wk.c{border-radius:50%}.wk.s{border-radius:2px}
 .wfig{touch-action:pan-y}
@@ -183,7 +194,15 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .tile .v{font-size:26px;font-weight:800;line-height:1.1;white-space:nowrap}
 .tile .k{font-size:13px;color:var(--ink2);font-weight:700}
 .tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-@media(min-width:720px){.tiles.six{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Summary: one table with a column per twin, so the two are compared side by side */
+.cmp{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.cmp th,.cmp td{padding:9px 0 9px 14px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.cmp thead :is(th,td){border-top:0;padding-top:0;font-size:14px;font-weight:800;vertical-align:bottom}
+.cmp thead th span{display:inline-block;max-width:7.5em;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.cmp tbody th{width:100%;padding-left:0;text-align:left;font-weight:700;color:var(--ink2);white-space:normal}
+.cmp td{font-size:18px;font-weight:800}
+.cmp .sub th{padding-left:14px;font-size:14px}.cmp .sub td{font-size:15px;font-weight:700}
+@media(min-width:720px){.cmp td{min-width:9em}}
 .bar2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
 .dh{display:flex;align-items:baseline;gap:8px;margin:20px 4px 8px;font-size:16px;font-weight:800}
 .hl{list-style:none;margin:0;padding:0;border-radius:20px;overflow:hidden}
@@ -196,7 +215,9 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .hd{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
 .empty{padding:28px 8px;text-align:center;display:grid;gap:8px}
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(20,14,8,.4);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center}
-.sheet-in{width:100%;max-width:560px;max-height:100%;overflow-y:auto;overscroll-behavior:contain;background:var(--glass2);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--line);border-bottom:0;box-shadow:inset 0 1px 0 var(--hl),0 -12px 40px -18px rgba(0,0,0,.4);border-radius:24px 24px 0 0;padding:12px 16px calc(22px + env(safe-area-inset-bottom));display:grid;gap:14px}
+.sheet-in{width:100%;max-width:560px;max-height:100%;overflow-y:auto;overscroll-behavior:contain;background:var(--glass2);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--line);border-bottom:0;box-shadow:inset 0 1px 0 var(--hl),0 -12px 40px -18px rgba(0,0,0,.4);border-radius:24px 24px 0 0;padding:12px 16px 0;display:grid;gap:14px}
+/* Save stays in reach at the bottom of a sheet however far down it scrolls */
+.sh-foot{position:sticky;bottom:0;z-index:1;display:grid;gap:8px;margin:0 -16px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:var(--glass2);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-top:1px solid var(--line)}
 @media(min-width:720px){.sheet{align-items:center;padding:20px}.sheet-in{border-radius:24px;border-bottom:1px solid var(--line)}}
 .sh-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sh-head h2{font-size:20px;font-weight:800}
@@ -228,12 +249,12 @@ input[type=text],input[type=date],input[type=datetime-local]{display:block;width
 .state i{width:10px;height:10px;border-radius:50%;background:var(--good);flex:none}
 @media(max-width:400px){.dial{width:104px;height:104px}.big{font-size:19px}.big.h{font-size:16px}.big.hh{font-size:15px}.mid{gap:12px}}
 @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
-.card,.panel,.hl,.both,.foot .chip,.top::before,.sheet-in,.tabs,.wtip{background-color:var(--card)}
+.card,.panel,.hl,.both,.foot .chip,.top::before,.sheet-in,.sh-foot,.tabs,.wtip{background-color:var(--card)}
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
 body::before,body::after{display:none}
-.card,.panel,.hl,.both,.foot .chip,.top::before,.sheet-in,.tabs,.sheet,.wtip{-webkit-backdrop-filter:none;backdrop-filter:none}
-.card,.panel,.hl,.both,.foot .chip,.top::before,.sheet-in,.wtip{background:var(--card)}
+.card,.panel,.hl,.both,.foot .chip,.top::before,.sheet-in,.sh-foot,.tabs,.sheet,.wtip{-webkit-backdrop-filter:none;backdrop-filter:none}
+.card,.panel,.hl,.both,.foot .chip,.top::before,.sheet-in,.sh-foot,.wtip{background:var(--card)}
 .tabs a[aria-current=page]{background:var(--chip)}
 }
 @media(max-width:719px) and (prefers-reduced-transparency:reduce),(max-width:719px) and (prefers-contrast:more){.tabs{background:var(--card)}}
@@ -245,7 +266,7 @@ body::before,body::after{display:none}
 <header class="top">
   <div class="bar">
     <div class="brand"><svg viewBox="0 0 28 20" aria-hidden="true"><circle cx="9" cy="10" r="8" style="fill:var(--ca,#5b47d6)"/><circle cx="19" cy="10" r="8" style="fill:var(--cb,#1b7f45);stroke:var(--bg)" stroke-width="2"/></svg><span>Twin feeds</span></div>
-    <span class="sync" id="sync"><i></i><span>Connecting…</span></span>
+    <button class="sync" id="sync" data-a="syncinfo"><i></i><span class="vh">Connecting…</span></button>
     <button class="undo" id="undoBtn" data-a="undo" hidden>Undo</button>
     <button class="ib" id="nightBtn" data-a="night" aria-label="Night mode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></button>
     <a class="ib" id="optBtn" href="#options" aria-label="Babies and settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></a>
@@ -342,6 +363,8 @@ const bcolor=id=>S.babies&&S.babies[id]?S.babies[id].color:CSET[0];
 const weightsOf=id=>[...S.wmap.values()].filter(w=>w.baby===id).sort((p,q)=>p.day<q.day?-1:p.day>q.day?1:0);
 // The first twin is marked with a circle and the second with a square, so the weight chart never relies on colour alone.
 const mark=b=>'<i class="wk ws '+(babyList().findIndex(x=>x.id===b.id)>0?'s':'c')+'" style="--s:'+b.color+';--sd:'+CDARK[b.color]+'" aria-hidden="true"></i>';
+// A baby's colour for dots and rings, with its lighter twin for night.
+const cv=c=>'--c:'+c+';--cl:'+(CDARK[c]||c);
 function stat(b,now){
   const last=feedsOf(b.id)[0]||null;
   if(!last)return{k:'none'};
@@ -717,10 +740,18 @@ function paintSync(){
   else if(n)t='Saving…';
   else if(S.net==='ok'){t='Synced';ok=true}
   else t='Connecting…';
-  el.className='sync'+(ok?' ok':'');el.lastChild.textContent=t;
+  // Only being offline needs words. Otherwise the dot says it, green once both phones match, and a tap explains.
+  el.className='sync'+(ok?' ok':'');el.lastChild.textContent=t;el.lastChild.className=S.net==='off'?'':'vh';
+  fitBar();
+}
+// On a narrow phone the name at the top gives way when the bar is full, rather than run into the status.
+function fitBar(){const bar=$('.bar'),br=bar.firstElementChild;bar.classList.remove('tight');if(br.scrollWidth>br.clientWidth+1)bar.classList.add('tight')}
+function syncInfo(){
+  const n=S.outbox.length,c=n===1?'1 change':n+' changes';
+  toast(S.net==='off'?(n?'Offline. '+c+' saved on this phone, to send when the connection is back.':'Offline. Twin feeds keeps trying.'):n?'Saving '+c+'…':S.net==='ok'?'Synced. Both phones show the same log.':'Connecting…');
 }
 function paintTop(){
-  D.body.classList.toggle('pre',S.phase!=='ready');
+  D.body.classList.toggle('pre',S.phase!=='ready'||!babyList().length);
   const t=S.toast,el=$('#toast');
   el.hidden=!t;
   el.innerHTML=t?'<span>'+esc(t.msg)+'</span>'+(t.edit&&S.map.has(t.edit)?'<button data-a="edit" data-f="'+esc(t.edit)+'">Change</button>':'')+(t.undo&&S.undo?'<button data-a="undo">Undo</button>':''):'';
@@ -769,31 +800,37 @@ function dialP(b,s,now){return s.last?Math.min(1,Math.max(0,(now-s.last.start)/(
 const CIRC=2*Math.PI*46;
 function cardHTML(b,now){
   const s=stat(b,now);S.shownK[b.id]=s.k;
-  const st='style="--c:'+b.color+'"';
+  const st='style="'+cv(b.color)+'"';
   const head='<div class="head"><span class="dot"></span><div><div class="name">'+esc(b.name)+'</div>'+(b.born?'<div class="small">'+esc(age(b.born))+'</div>':'')+'</div><span class="pill" data-p="'+b.id+'">'+pillText(s,now)+'</span></div>';
   if(s.k==='feed'){
     const f=s.f,ch=(kind,v,l)=>'<button class="chip" data-a="type" data-f="'+f.id+'" data-k="'+kind+'" data-v="'+v+'" aria-pressed="'+(f.kind===kind&&(kind==='breast'?f.side===v:f.milk===v))+'">'+l+'</button>';
     const notes=f.note?f.note.split(',').map(x=>x.trim()):[];
+    // a row of choices with its label beside it
+    const opt=(id,l,body,notes)=>'<span class="gl'+(notes?' sm':'')+'" id="'+id+'-'+f.id+'">'+l+'</span><div class="row'+(notes?' notes':'')+'" role="group" aria-labelledby="'+id+'-'+f.id+'">'+body+'</div>';
     return '<article class="card feeding" '+st+'>'+head+
-      '<div class="live"><div><div class="timer" data-t="'+f.id+'">'+tmr(now-f.start)+'</div><div class="row small">Started '+clock(f.start)+'<button class="lnk" data-a="earlier" data-f="'+f.id+'">Started earlier? −5 min</button></div></div><button class="go neutral" data-a="stop" data-f="'+f.id+'">Stop</button></div>'+
-      '<div class="grp"><span class="gl">Breast</span><div class="row">'+ch('breast','L','Left')+ch('breast','R','Right')+ch('breast','B','Both')+'</div></div>'+
-      '<div class="grp"><span class="gl">Bottle</span><div class="row">'+ch('bottle','bm','Breast milk')+ch('bottle','formula','Formula')+'</div></div>'+
-      (f.kind==='bottle'?'<div class="grp"><span class="gl" id="ml-'+f.id+'">Amount, ml</span><div class="mls" role="group" aria-labelledby="ml-'+f.id+'">'+ML.map(m=>'<button class="chip" data-a="ml" data-f="'+f.id+'" data-v="'+m+'" aria-pressed="'+(f.ml===m)+'">'+m+'</button>').join('')+'</div></div>':'')+
-      '<div class="grp"><span class="gl">Note</span><div class="row">'+NOTES.map(w=>'<button class="chip sm" data-a="note" data-f="'+f.id+'" data-v="'+w+'" aria-pressed="'+notes.includes(w)+'">'+w+'</button>').join('')+'<button class="chip sm" data-a="edit" data-f="'+f.id+'">Edit…</button></div></div></article>';
+      '<div class="live"><div><div class="timer" data-t="'+f.id+'">'+tmr(now-f.start)+'</div><div class="row small">Started '+clock(f.start)+'<button class="lnk" data-a="earlier" data-f="'+f.id+'"><span class="vh">Started earlier? </span>−5 min</button></div></div><button class="go neutral" data-a="stop" data-f="'+f.id+'">Stop</button></div>'+
+      '<div class="opts">'+opt('kb','Breast',ch('breast','L','Left')+ch('breast','R','Right')+ch('breast','B','Both'))+
+      opt('kt','Bottle',ch('bottle','bm','Breast milk')+ch('bottle','formula','Formula'))+
+      (f.kind==='bottle'?'<div class="mlr"><span class="gl" id="ml-'+f.id+'"><span class="vh">Amount, </span>ml</span><div class="mls" role="group" aria-labelledby="ml-'+f.id+'">'+ML.map(m=>'<button class="chip" data-a="ml" data-f="'+f.id+'" data-v="'+m+'" aria-pressed="'+(f.ml===m)+'">'+m+'</button>').join('')+'</div></div>':'')+
+      opt('kn','Note',NOTES.map(w=>'<button class="chip sm" data-a="note" data-f="'+f.id+'" data-v="'+w+'" aria-pressed="'+notes.includes(w)+'">'+w+'</button>').join('')+'<button class="chip sm" data-a="edit" data-f="'+f.id+'">Edit…</button>',true)+'</div></article>';
   }
-  const sg=suggest(b.id),sl=sugLabel(sg),ls=lastSide(b.id),p=dialP(b,s,now),L=s.last;
+  const sg=suggest(b.id),sl=sugLabel(sg),p=dialP(b,s,now),L=s.last;
+  const go='<div class="acts2"><button class="go" data-a="start" data-b="'+b.id+'">Start feed'+(sl?'<small>'+sl+'</small>':'')+'</button>'+(s.k==='due'||s.k==='over'?'<button class="chip snz" data-a="snooze" data-b="'+b.id+'">Snooze<br>15 min</button>':'')+'</div>';
+  // Before the first feed there is nothing to count: the name, and the button.
+  if(!L)return '<article class="card none" '+st+'>'+head+go+'</article>';
+  // The side to use next is on the button. The last breast side is worth a line only when a bottle came after it.
+  const ls=L.kind==='bottle'?lastSide(b.id):null;
   return '<article class="card '+s.k+'" '+st+'>'+head+
     '<div class="mid"><div class="dial" aria-hidden="true"><svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="46" class="trk"/><circle cx="56" cy="56" r="46" class="arc" data-d="'+b.id+'" stroke-dasharray="'+CIRC.toFixed(1)+'" stroke-dashoffset="'+(CIRC*(1-p)).toFixed(1)+'"/></svg>'+
-    '<div class="lbl">'+(t=>'<div class="'+ringCls(t)+'" data-e="'+b.id+'">'+t+'</div>')(L?dur(now-L.start):'–')+'<div class="small">'+(L?'since last':'no feeds')+'</div></div></div>'+
-    '<div class="facts">'+(L?'<div><b>Last</b> '+clock(L.start)+' · '+esc(typeLabel(L))+(L.end!=null?' · '+dur(flen(L)):'')+' <button class="lnk" data-a="edit" data-f="'+L.id+'">Change<span class="vh"> '+esc(b.name)+'’s last feed</span></button></div><div><b>Due</b> '+clock(s.due)+'</div>':'<div>No feeds logged yet.</div>')+
-    (ls?'<div class="small">Last breast side: '+SIDE[ls]+'</div>':'')+'</div></div>'+
-    '<div class="acts2"><button class="go" data-a="start" data-b="'+b.id+'">Start feed'+(sl?'<small>'+sl+'</small>':'')+'</button>'+(s.k==='due'||s.k==='over'?'<button class="chip snz" data-a="snooze" data-b="'+b.id+'">Snooze<br>15 min</button>':'')+'</div></article>';
+    '<div class="lbl">'+(t=>'<div class="'+ringCls(t)+'" data-e="'+b.id+'">'+t+'</div>')(dur(now-L.start))+'<div class="small">since last</div></div></div>'+
+    '<div class="facts"><div><b>Last</b> '+clock(L.start)+' · '+esc(typeLabel(L))+(L.end!=null?' · '+dur(flen(L)):'')+' <button class="lnk" data-a="edit" data-f="'+L.id+'">Change<span class="vh"> '+esc(b.name)+'’s last feed</span></button></div><div><b>Due</b> '+clock(s.due)+'</div>'+
+    (ls?'<div class="small">Last breast side: '+SIDE[ls]+'</div>':'')+'</div></div>'+go+'</article>';
 }
 function todoHTML(){
   if(pref('todo','1')==='0')return '';
   const rows=[];
   if(pref('shared','0')!=='1')rows.push(['Add the other parent’s phone','Send them the family link and they’re in. No accounts.','<button class="chip" data-a="share">Share link</button>']);
-  if(pkOK()&&pref('passkey','0')!=='1')rows.push(['Save a passkey','So you can get back in on a new or reset phone, with Face ID or your fingerprint.','<button class="chip" data-a="pkadd"'+(S.pkBusy?' disabled':'')+'>Save passkey</button>']);
+  if(pkOK()&&pref('passkey','0')!=='1')rows.push(['Save a passkey','To get back in on a new or reset phone, with Face ID or a fingerprint.','<button class="chip" data-a="pkadd"'+(S.pkBusy?' disabled':'')+'>Save passkey</button>']);
   if(S.push==='off')rows.push(['Reminders on this phone','A notification when a feed is due, even with the phone locked.','<button class="chip" data-a="pushon">Turn on</button>']);
   else if(S.push==='ios')rows.push(['Add Twin feeds to the Home Screen','Tap the Share button, then Add to Home Screen. Open it from there to turn on reminders.','']);
   if(S.inst)rows.push(['Install the app','Opens in one tap, full screen.','<button class="chip" data-a="install">Install</button>']);
@@ -802,18 +839,19 @@ function todoHTML(){
 }
 function homeHTML(){
   const bs=babyList(),now=Date.now();
-  let h=todoHTML()+'<div class="cards">'+bs.map(b=>cardHTML(b,now)).join('')+'</div>';
+  // The twins come first, so both cards are in view on a phone. Setting up waits underneath.
+  let h='<div class="cards">'+bs.map(b=>cardHTML(b,now)).join('')+'</div>';
   if(bs.length===2){
     const ks=bs.map(b=>S.shownK[b.id]);
     if(!ks.includes('feed'))h+='<button class="both" data-a="both">Start both together</button>';
     else if(ks.every(k=>k==='feed'))h+='<button class="both" data-a="stopBoth">Stop both</button>';
   }
-  return h+'<p class="foot"><button class="chip" data-a="add">Forgot one? Add a past feed</button></p><p class="small foot">The next feed counts from the start of the last one. Overdue 30 min after it’s due.</p>';
+  return h+'<p class="foot"><button class="chip" data-a="add">Forgot one? Add a past feed</button></p>'+todoHTML();
 }
 
 /* timeline */
 function timelineHTML(){
-  return '<div class="stack"><section class="panel"><div><h2>Last 24 hours</h2><p class="small">One row per baby. Each block is a feed, coloured by type. Tap a block for details.</p></div>'+
+  return '<div class="stack"><section class="panel"><div><h2>Last 24 hours</h2><p class="small">One row per baby. Each block is a feed, coloured by type.</p></div>'+
     '<div class="fig" id="tl"><svg role="img" aria-label="Feeds in the last 24 hours"></svg></div>'+
     '<div class="legend"><span><i style="background:var(--t1)"></i>Breast</span><span><i style="background:var(--t2)"></i>Bottle · breast milk</span><span><i style="background:var(--t3)"></i>Bottle · formula</span></div>'+
     '<div class="selrow" id="tlsel">'+selHTML()+'</div></section>'+
@@ -822,14 +860,14 @@ function timelineHTML(){
 function selHTML(){
   const f=S.sel&&byId(S.sel);
   if(!f)return '<span class="small">Tap a block to see that feed.</span>';
-  return '<span class="dot" style="--c:'+bcolor(f.baby)+'"></span><b>'+esc(bname(f.baby))+'</b><span>'+clock(f.start)+'–'+(f.end==null?'now':clock(f.end))+' · '+dur(flen(f))+' · '+esc(typeLabel(f))+(f.note?' · '+esc(f.note):'')+'</span><button class="chip sm" data-a="edit" data-f="'+f.id+'">Edit</button>';
+  return '<span class="dot" style="'+cv(bcolor(f.baby))+'"></span><b>'+esc(bname(f.baby))+'</b><span>'+clock(f.start)+'–'+(f.end==null?'now':clock(f.end))+' · '+dur(flen(f))+' · '+esc(typeLabel(f))+(f.note?' · '+esc(f.note):'')+'</span><button class="chip sm" data-a="edit" data-f="'+f.id+'">Edit</button>';
 }
 function syncHTML(){
   const bs=babyList();if(bs.length<2)return '<p class="small">Add a second baby to compare rhythms.</p>';
   const t0=Date.now()-DAY,fa=feedsOf(bs[0].id).filter(f=>f.start>=t0),fb=feedsOf(bs[1].id).filter(f=>f.start>=t0);
   if(!fa.length||!fb.length)return '<h2>In sync?</h2><p class="small">Log feeds for both twins to see how closely they line up.</p>';
   let n=0;for(const f of fa)if(fb.some(g=>Math.abs(g.start-f.start)<=20*MIN))n++;
-  return '<h2>In sync?</h2><p>'+n+' of '+esc(bs[0].name)+'’s '+fa.length+' feeds started within 20 minutes of one of '+esc(bs[1].name)+'’s ('+fb.length+' feeds).</p>';
+  return '<h2>In sync?</h2><p>'+n+' of '+esc(bs[0].name)+'’s '+fa.length+' feeds started within 20 minutes of one of '+esc(bs[1].name)+'’s.</p>';
 }
 function mountTL(){const box=$('#tl');if(!box)return;if(RO)RO.disconnect();RO=new ResizeObserver(()=>drawTL());RO.observe(box);drawTL()}
 function drawTL(){
@@ -849,7 +887,7 @@ function drawTL(){
   bs.forEach((b,i)=>{
     const y=T+i*lane,list=feedsOf(b.id).filter(f=>(f.end==null?now:f.end)>=t0&&f.start<=now);
     const nm=b.name.length>(narrow?8:12)?b.name.slice(0,narrow?7:11)+'…':b.name;
-    g+='<circle cx="6" cy="'+(y+21)+'" r="5" fill="'+b.color+'"/><text x="17" y="'+(y+26)+'" class="nm">'+esc(nm)+'</text><text x="17" y="'+(y+44)+'" class="cnt">'+list.filter(f=>f.start>=t0).length+' feeds</text>';
+    g+='<circle cx="6" cy="'+(y+21)+'" r="5" class="tdot" style="'+cv(b.color)+'"/><text x="17" y="'+(y+26)+'" class="nm">'+esc(nm)+'</text><text x="17" y="'+(y+44)+'" class="cnt">'+list.filter(f=>f.start>=t0).length+' feeds</text>';
     g+='<rect x="'+Lp+'" y="'+(y+15)+'" width="'+(W-Lp-Rp)+'" height="28" rx="6" class="lane"/>';
     for(const f of list){
       const x1=x(Math.max(f.start,t0)),x2=x(Math.min(f.end==null?now:f.end,now)),w=Math.max(4,x2-x1);
@@ -879,16 +917,18 @@ function summaryHTML(){
   first=Math.max(first,addDays(today,-13));
   if(!S.sumDay||S.sumDay>today||S.sumDay<first)S.sumDay=today;
   let chips='';for(let d=today;d>=first;d=addDays(d,-1))chips+='<button class="chip" data-a="sday" data-v="'+d+'" aria-pressed="'+(d===S.sumDay)+'">'+esc(dayLabel(d))+'</button>';
-  const tile=(k,v)=>'<div class="tile"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';
-  const sums=bs.map(b=>daySum(b.id,S.sumDay)),anyMl=sums.some(s=>s.mlN);
-  return '<div class="stack"><div class="days" role="group" aria-label="Day">'+chips+'</div>'+bs.map((b,i)=>{
-    const s=sums[i];
-    const mix=[s.breast&&('Breast '+s.breast),s.bm&&('Bottle · breast milk '+s.bm),s.formula&&('Bottle · formula '+s.formula),anyMl&&s.noMl&&(s.noMl===1?'1 bottle without an amount':s.noMl+' bottles without an amount')].filter(Boolean).join(' · ');
-    return '<section class="panel" style="--c:'+b.color+'"><div class="head"><span class="dot"></span><h2>'+esc(b.name)+'</h2><span class="small" style="margin-left:auto">'+esc(dayLabel(S.sumDay))+'</span></div>'+
-      '<div class="tiles'+(anyMl?' six':'')+'">'+tile('Feeds',s.n)+tile('Feeding time',s.n?dur(s.total):'–')+tile('Longest gap',s.longest==null?'–':dur(s.longest))+tile('Average interval',s.avg==null?'–':dur(s.avg))+
-      (anyMl?tile('Bottle milk',s.mlN?s.ml+' ml':'–')+tile('Per bottle',s.mlN?Math.round(s.ml/s.mlN)+' ml':'–'):'')+'</div>'+
-      '<p class="small">'+(mix||'No feeds logged on this day.')+'</p></section>';
-  }).join('')+'<p class="small">Gaps and intervals are measured from the start of one feed to the start of the next.</p>'+weightsHTML()+'</div>';
+  // One table, a column per twin, so the two can be compared at a glance.
+  const sums=bs.map(b=>daySum(b.id,S.sumDay)),anyMl=sums.some(s=>s.mlN),any=k=>sums.some(s=>s[k]);
+  const row=(k,f,cls)=>'<tr'+(cls?' class="'+cls+'"':'')+'><th scope="row">'+k+'</th>'+sums.map(s=>'<td>'+f(s)+'</td>').join('')+'</tr>';
+  // what the feeds were, only on a day with more than one kind
+  const kinds=[['breast','Breast'],['bm','Bottle · breast milk'],['formula','Bottle · formula']].filter(([k])=>any(k));
+  const noMl=anyMl?bs.map((b,i)=>{const n=sums[i].noMl;return n?esc(b.name)+': '+(n===1?'1 bottle':n+' bottles')+' without an amount, left out of bottle milk.':''}).filter(Boolean).join(' '):'';
+  return '<div class="stack"><div class="days" role="group" aria-label="Day">'+chips+'</div>'+
+    '<section class="panel"><table class="cmp"><caption class="vh">'+esc(dayLabel(S.sumDay))+'</caption><thead><tr><td></td>'+bs.map(b=>'<th scope="col">'+mark(b)+'<span>'+esc(b.name)+'</span></th>').join('')+'</tr></thead><tbody>'+
+    row('Feeds',s=>s.n)+(kinds.length>1?kinds.map(([k,l])=>row(l,s=>s[k]||'–','sub')).join(''):'')+
+    row('Feeding time',s=>s.n?dur(s.total):'–')+row('Longest gap',s=>s.longest==null?'–':dur(s.longest))+row('Average gap',s=>s.avg==null?'–':dur(s.avg))+
+    (anyMl?row('Bottle milk',s=>s.mlN?s.ml+' ml':'–')+row('Per bottle',s=>s.mlN?Math.round(s.ml/s.mlN)+' ml':'–'):'')+'</tbody></table>'+
+    '<p class="small">Gaps run from the start of one feed to the start of the next.'+(noMl?' '+noMl:'')+'</p></section>'+weightsHTML()+'</div>';
 }
 
 /* weights, about once a week: the latest for each baby, a chart, and a table that is also the chart in words */
@@ -1014,7 +1054,7 @@ function historyHTML(){
     shown++;
     const stale=f.end==null&&!ends.has(f.id);
     h+='<li><button class="hrow" data-a="edit" data-f="'+esc(f.id)+'"><span class="ht">'+clock(f.start)+'<small>'+(f.end!=null?'– '+clock(f.end):stale?'no end time':'feeding')+'</small></span>'+
-      '<span class="hm"><span class="hn"><span class="dot" style="--c:'+bcolor(f.baby)+'"></span>'+esc(bname(f.baby))+'</span><span class="small">'+esc(typeLabel(f))+(f.tandem?' · together':'')+(f.note?' · '+esc(f.note):'')+'</span></span>'+
+      '<span class="hm"><span class="hn"><span class="dot" style="'+cv(bcolor(f.baby))+'"></span>'+esc(bname(f.baby))+'</span><span class="small">'+esc(typeLabel(f))+(f.tandem?' · together':'')+(f.note?' · '+esc(f.note):'')+'</span></span>'+
       '<span class="hd"'+(f.end==null&&!stale?' data-ld="'+esc(f.id)+'"':'')+'>'+(stale?'fix':dur(flen(f,now)))+'</span></button></li>';
   }
   if(open)h+='</ul>';
@@ -1038,7 +1078,7 @@ function pushHTML(){
 function optionsHTML(){
   const bs=babyList(),nm=pref('night','auto'),ch=pref('chime','0')==='1';
   const csvBtns='<button class="chip" data-a="csv">Download CSV</button>'+(canShareFiles()?'<button class="chip" data-a="sharecsv">Share CSV</button>':'')+'<button class="chip" data-a="copycsv">Copy as CSV</button>';
-  return '<div class="stack">'+bs.map(b=>'<section class="panel" style="--c:'+b.color+'"><div class="head"><span class="dot"></span><h2>'+esc(b.name)+'</h2></div>'+
+  return '<div class="stack">'+bs.map(b=>'<section class="panel" style="'+cv(b.color)+'"><div class="head"><span class="dot"></span><h2>'+esc(b.name)+'</h2></div>'+
     '<label class="fld"><span class="gl">Name</span><input type="text" data-in="name" data-b="'+b.id+'" value="'+esc(b.name)+'" maxlength="40" autocomplete="off"></label>'+
     '<div class="fld"><span class="gl">Colour</span><div class="row">'+COLORS.map(([c,n])=>'<button class="swatch" style="--c:'+c+'" data-a="color" data-b="'+b.id+'" data-v="'+c+'" aria-label="'+n+'" aria-pressed="'+(b.color===c)+'"></button>').join('')+'</div></div>'+
     '<div class="fld"><span class="gl">Feed every (from the start of the last feed)</span><div class="row"><button class="chip" data-a="ivl" data-b="'+b.id+'" data-v="-15" aria-label="15 minutes less">−</button><span class="ivl">'+ivl(b.interval)+'</span><button class="chip" data-a="ivl" data-b="'+b.id+'" data-v="15" aria-label="15 minutes more">+</button></div></div>'+
@@ -1048,7 +1088,7 @@ function optionsHTML(){
     signinHTML()+
     (S.inst?'<section class="panel"><h2>Install</h2><p class="small">Put Twin feeds on the home screen so it opens in one tap, full screen.</p><div class="row"><button class="chip" data-a="install">Install the app</button></div></section>':
       IOS&&!STANDALONE?'<section class="panel"><h2>Add to Home Screen</h2><p class="small">Tap the Share button, then Add to Home Screen. Twin feeds then opens in one tap, full screen, and can send reminders.</p></section>':'')+
-    '<section class="panel"><h2>Night mode</h2><p class="small">Warm, dim colours for night feeds. The moon button at the top switches it on or off until the next change.</p><div class="row">'+[['auto','Auto, 8pm–7am'],['on','Always'],['off','Never']].map(([k,l])=>'<button class="chip" data-a="nmode" data-v="'+k+'" aria-pressed="'+(nm===k)+'">'+l+'</button>').join('')+'</div></section>'+
+    '<section class="panel"><h2>Night mode</h2><p class="small">Warm, dim colours for night feeds. Auto turns it on from 8pm to 7am. The moon button at the top switches it on or off until the next change.</p><div class="row">'+[['auto','Auto'],['on','Always'],['off','Never']].map(([k,l])=>'<button class="chip" data-a="nmode" data-v="'+k+'" aria-pressed="'+(nm===k)+'">'+l+'</button>').join('')+'</div></section>'+
     '<section class="panel"><h2>Chime when a feed is due</h2><p class="small">A soft chime on this phone when a feed comes due while Twin feeds is open on screen. Reminders above work with the phone locked.</p><div class="row"><button class="chip" data-a="chime" aria-pressed="'+ch+'">'+(ch?'Chime is on':'Chime is off')+'</button></div></section>'+
     '<section class="panel"><h2>Export</h2><p class="small">Every feed and weight as a spreadsheet file, for the midwife or health visitor.</p><div class="row">'+csvBtns+'</div></section>'+
     '<section class="panel"><h2>Delete the feed log</h2><p class="small">Removes every feed, every weight and both babies from every phone, for good. Download the CSV first if you want a copy.</p><div class="row"><button class="chip danger" data-a="delfam">Delete the feed log</button></div></section></div>';
@@ -1096,7 +1136,7 @@ function setupHTML(){
   return '<section class="setup"><h1>Name the twins</h1><p>Each baby gets a colour and a big button. You can change these later.</p>'+
     ['a','b'].map((k,i)=>'<div class="card" style="--c:'+CSET[i]+'" data-sc="'+k+'"><label class="fld"><span class="gl">'+(i?'Second':'First')+' twin</span><input type="text" id="su-'+k+'" maxlength="40" placeholder="'+(i?'Twin B':'Twin A')+'" autocomplete="off"></label><div class="row">'+COLORS.map(([c,n])=>'<button class="swatch" style="--c:'+c+'" data-a="sucol" data-v="'+c+'" aria-label="'+n+'" aria-pressed="'+(c===CSET[i])+'"></button>').join('')+'</div></div>').join('')+
     '<label class="fld"><span class="gl">Born</span><input type="date" id="su-born" max="'+ymd(Date.now())+'"></label>'+
-    '<button class="go neutral" data-a="setup">Start tracking</button></section>';
+    '<button class="go brand" data-a="setup">Start tracking</button></section>';
 }
 function doSetup(){
   if(!S.babies||babyList().length)return;
@@ -1136,7 +1176,7 @@ function paintSheet(){
   const wasActive=sh.mode==='edit'&&sh.orig.end==null;
   $('#sheet').innerHTML='<div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="shT">'+
     '<div class="sh-head"><h2 id="shT" tabindex="-1">'+(sh.mode==='add'?'Add a feed':'Edit feed')+'</h2><button class="ib" data-a="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+
-    '<div class="fld"><span class="gl">Baby</span><div class="row">'+bs.map(b=>'<button class="chip" style="--c:'+b.color+'" data-a="sb" data-v="'+b.id+'" aria-pressed="'+(!sh.both&&d.baby===b.id)+'"><span class="dot"></span>'+esc(b.name)+'</button>').join('')+(sh.mode==='add'&&bs.length===2?seg('sb','both','Both together',sh.both):'')+'</div></div>'+
+    '<div class="fld"><span class="gl">Baby</span><div class="row">'+bs.map(b=>'<button class="chip" style="'+cv(b.color)+'" data-a="sb" data-v="'+b.id+'" aria-pressed="'+(!sh.both&&d.baby===b.id)+'"><span class="dot"></span>'+esc(b.name)+'</button>').join('')+(sh.mode==='add'&&bs.length===2?seg('sb','both','Both together',sh.both):'')+'</div></div>'+
     '<div class="fld"><span class="gl">Type</span><div class="row">'+seg('sk','breast','Breast',d.kind==='breast')+seg('sk','bottle','Bottle',d.kind==='bottle')+'</div><div class="row">'+
       (d.kind==='breast'?['L','R','B'].map(v=>seg('ss',v,SIDE[v],d.side===v)).join(''):seg('sm','bm','Breast milk',d.milk==='bm')+seg('sm','formula','Formula',d.milk==='formula'))+'</div></div>'+
     (d.kind==='bottle'?'<div class="fld"><span class="gl" id="shMl">Amount, ml</span><div class="mls" role="group" aria-labelledby="shMl">'+ML.map(m=>seg('sml',m,m,d.ml===m)).join('')+'</div></div>':'')+
@@ -1147,8 +1187,8 @@ function paintSheet(){
       '<label class="fld"><span class="gl">Ended</span><input type="datetime-local" id="shE" value="'+(isFinite(d.end)?toIn(d.end):'')+'"></label>')+
     '<label class="fld"><span class="gl">Note</span><input type="text" id="shN" maxlength="300" value="'+esc(d.note)+'" placeholder="Optional" autocomplete="off"></label>'+
     '<div class="row">'+NOTES.map(w=>'<button class="chip sm" data-a="snote" data-v="'+w+'">'+w+'</button>').join('')+'</div>'+
-    '<p class="err" id="shErr" role="alert"></p>'+
-    '<div class="acts">'+(sh.mode==='edit'?'<button class="chip danger" data-a="sdel">Delete</button>':'')+'<button class="go neutral" data-a="ssave">Save</button></div></div>';
+    '<div class="sh-foot"><p class="err" id="shErr" role="alert"></p>'+
+    '<div class="acts">'+(sh.mode==='edit'?'<button class="chip danger" data-a="sdel">Delete</button>':'')+'<button class="go neutral" data-a="ssave">Save</button></div></div></div>';
 }
 function sheetAct(a,v){
   const sh=S.sheet;if(!sh)return;readSheet();const d=sh.d;
@@ -1200,8 +1240,8 @@ function paintWeight(){
     '<label class="fld"><span class="gl">Weighed on</span><input type="date" id="wD" max="'+today+'" value="'+esc(w?w.day:today)+'"></label>'+
     bs.map(b=>'<label class="fld"><span class="gl">'+mark(b)+esc(b.name)+'<span class="vh">, in kg</span></span><span class="unit"><input type="text" id="wG'+b.id+'" inputmode="decimal" autocomplete="off" value="'+(w?esc(String(w.g/1000)):'')+'"><span aria-hidden="true">kg</span></span></label>').join('')+
     '<p class="small">'+(bs.length>1?'In kg, like 3.45. Leave one blank to add just one twin.':'In kg, like 3.45.')+'</p>'+
-    '<p class="err" id="shErr" role="alert"></p>'+
-    '<div class="acts">'+(w?'<button class="chip danger" data-a="wdel">Delete</button>':'')+'<button class="go neutral" data-a="wsave">Save</button></div></div>';
+    '<div class="sh-foot"><p class="err" id="shErr" role="alert"></p>'+
+    '<div class="acts">'+(w?'<button class="chip danger" data-a="wdel">Delete</button>':'')+'<button class="go neutral" data-a="wsave">Save</button></div></div></div>';
 }
 function weightSave(){
   const sh=S.sheet;if(!sh||!/^w/.test(sh.mode))return;
@@ -1409,6 +1449,7 @@ D.addEventListener('click',e=>{
     case 'pushtest':pushTest();break;
     case 'install':install();break;
     case 'todo':setPref('todo','0');renderView();break;
+    case 'syncinfo':syncInfo();break;
   }
 });
 function saveName(el){const b=S.babies&&S.babies[el.dataset.b],v=el.value.trim().slice(0,40);if(b&&v&&v!==b.name)bupd(b.id,{name:v})}
@@ -1431,6 +1472,8 @@ D.addEventListener('visibilitychange',()=>{if(D.visibilityState==='visible'){S.n
 addEventListener('pagehide',saveCache);
 addEventListener('online',()=>{S.nextTry=0});
 addEventListener('hashchange',route);
+addEventListener('resize',fitBar);
+if(D.fonts)D.fonts.ready.then(fitBar);
 setInterval(tick,1000);
 boot();
 }

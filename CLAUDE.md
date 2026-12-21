@@ -9,6 +9,7 @@ This repo is public. Never commit personal details (names, dates of birth, famil
 - **Never use em dashes**, in UI copy, notifications, commit messages or replies. Use a comma, a full stop or a new sentence.
 - Copy is short, calm and plain English. Nothing to read at 3am that isn't needed.
 - Every change must work on a phone (375px wide, touch) and on an iPad or desktop, in day and night mode. Check both.
+- On a 375 × 812 phone, while one twin feeds, the other twin's card stays in view, and Save stays in reach in every sheet. `tests/layout.cjs` measures this; keep it passing rather than loosening it.
 - Keep it simple. One obvious control beats settings and options.
 - Never print secrets. Never commit `.env*` files or `.setup-state.json`.
 - Commit messages say what changed for the parents, in one line.

@@ -95,9 +95,10 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
 
   // 4. Summary: milk from bottles
   await A.goto(BASE + '/?join=' + KEY + '#summary');
-  await A.waitForSelector('.tiles.six');
-  const tiles = await A.$$eval('.panel .tile', els => els.map(e => e.textContent));
-  ok(tiles.some(t => t.includes('Bottle milk') && t.includes('110 ml')) && tiles.some(t => t.includes('Per bottle') && t.includes('110 ml')), 'Summary: bottle milk 110 ml, per bottle 110 ml');
+  await A.waitForSelector('table.cmp');
+  const sumRows = await A.$$eval('.cmp tbody tr', els => els.map(e => [...e.children].map(c => c.textContent.trim())));
+  const sumRow = k => sumRows.find(r => r[0] === k) || [];
+  ok(sumRow('Bottle milk')[1] === '110 ml' && sumRow('Per bottle')[1] === '110 ml' && sumRow('Bottle milk')[2] === '–', 'Summary: Ana’s column has bottle milk 110 ml and 110 ml per bottle: ' + JSON.stringify(sumRows));
 
   // 5. weights
   const day = n => A.evaluate(n => { const d = new Date(); d.setDate(d.getDate() - n); const p = x => String(x).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }, n);
