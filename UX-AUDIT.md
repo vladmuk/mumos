@@ -1,0 +1,60 @@
+# Twin feeds: UI/UX and product review, December 2026
+
+A review of every screen for how it looks and how it works at 3am, and of the product as a whole: what it does for two parents of newborn twins, and what is missing. It covers the code on the `claude/ux-audit` branch. The changes below are made and tested. The product ideas at the end are for you to decide.
+
+## How it was checked
+
+- Every screen and state, 15 in all: welcome, naming the twins, before the first feed, one twin feeding, both feeding, the message after Stop, editing a feed, adding a past feed, Timeline, History, Summary, adding weights, Settings and offline.
+- On a 375px phone, a Pixel (412px), an iPad (820px) and a desktop, by day and at night, with three days of realistic feeds for twins.
+- axe accessibility rules (WCAG 2.2 AA and best practice) on all of them: no problems, before or after. Each screen is ready in about a tenth of a second.
+- Measured in the browser, not by eye: what is on screen on each phone, where Save lands in a sheet, and whether anything in the top bar touches.
+
+## What changed
+
+| | Finding | What changed |
+| --- | --- | --- |
+| High | On a phone, while one twin fed, the other was out of sight. "Finish setting up" sat at the top and the feeding card was 492px tall, so on a 375 × 812 phone the waiting twin's card started at 928px, below the screen. With both feeding, the two timers were never on screen together. | The twins come first and setting up waits underneath. The feeding card is 335px: labels sit beside their buttons, the notes are one row that scrolls sideways on phones, and "Started earlier? −5 min" is now "−5 min" next to the start time. While one twin feeds, all of the other twin's card is in view on a 375 × 812 phone and on a Pixel. With both feeding, both timers are. |
+| Medium | In Add a feed and Edit feed, Save was below the screen on a phone, and so was any error. | Save, Delete and any error stay in a bar at the bottom of the sheet. |
+| Medium | Summary had a panel of tiles per twin, one under the other, so comparing them meant scrolling up and down. "Average interval" and "Longest gap" used two words for the same measure. | One table with a column per twin, and "Average gap". The split between breast and bottle shows under Feeds, only on days with more than one kind. The page is a quarter shorter. |
+| Medium | On a 375px phone the name at the top ran into the sync status when Undo showed or when offline. | The status is a dot, green when both phones match. Words appear only when offline, and a tap on the dot says what it means. When the bar is full, the name gives way to the logo. Checked at 360, 375 and 412px. |
+| Low | Before the first feed, each card said "no feeds" three times. | The card is the name, "No feeds yet" and Start feed. |
+| Low | "Last breast side: Right" repeated the line above it and the side suggested on the Start button. | Shown only when a bottle came after the last breast feed, when it helps. |
+| Low | The naming screen showed the tabs, settings and sync status before there were twins, and its button was black, unlike "Start a new feed log". | Hidden until the twins are named. "Start tracking" matches the welcome screen. |
+| Low | Copy: a footnote on Now repeated Settings, Timeline said "tap a block" twice, "In sync?" ended in brackets, and the night mode choices wrapped onto two lines. | Removed, said once, shortened. Night mode is Auto, Always or Never, with the hours in the description. |
+| Low | iPad: the waiting twin's card stretched to the height of the feeding one, leaving an empty glass panel. | Each card is its own height. |
+| Low | At night the babies' dots and rings kept their day colours, so a violet dot nearly vanished. | They use the lighter colour of each pair, as the weight chart does. |
+| Process | Nothing checked the layout, so a later change could push a twin off the screen again. | `tests/layout.cjs` measures all of the above on a 375px phone, a Pixel, a 360px phone and an iPad, in every `npm test`. |
+
+## Checked and fine
+
+- One tap starts or stops a feed, with the side to use next on the button. Start both together and Stop both for tandem feeds.
+- Undo for 5 minutes, and Change on the message after Stop, for the length or the amount.
+- Every button is at least 44px, including the six amounts on a 375px phone.
+- Contrast passes by day and at night, with fallbacks for phones without blur, and for reduced transparency and reduced motion.
+
+## The product
+
+### What it does well
+
+1. **Who's next, and when.** A ring per baby, the time since the last feed, when the next is due, and reminders on both phones, even locked.
+2. **A feed in one tap, one-handed, at night.** Big Start and Stop, the side to use next, quick notes, amounts in one tap.
+3. **Two parents, two phones.** The family link or a passkey, a sync every 10 seconds, and changes kept while offline.
+4. **Mistakes are easy to fix.** Undo, Change, Edit, and adding a feed you forgot.
+5. **Something to show the midwife or health visitor.** The day's numbers side by side, weights with a chart, and a CSV of everything.
+
+### Gaps to decide (not built)
+
+In order of how much they would help:
+
+1. **Nappies, wet and dirty.** In the first weeks they are how midwives and health visitors judge whether a baby is getting enough milk, and they ask about them. One tap per twin on the card, and a row in Summary.
+2. **The last 7 days.** Summary shows one day at a time. A small chart of feeds and bottle milk per day for each twin would show whether things are settling.
+3. **Vitamin D, or any daily medicine.** In the UK, breastfed babies are advised a daily vitamin D supplement. A tick per twin per day means neither parent gives it twice.
+4. **Pumping.** When and how much was expressed, if one of you pumps.
+5. **A reminder a little early,** for example 10 minutes before a feed is due, set on each phone.
+
+Sleep tracking is left out on purpose: it would make the main screen busier for little gain.
+
+### Small trade-offs to watch
+
+- On phones, "Edit…" is at the end of the notes row, so you scroll the row to reach it. It opens the full editor during a feed. If you use it often, it can move up beside "−5 min".
+- "−5 min" lost the words "Started earlier?" to save room. Screen readers still say them. If it isn't clear, they can come back on the iPad, where there is room.
