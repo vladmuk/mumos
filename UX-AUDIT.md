@@ -7,6 +7,7 @@ A review of every screen for how it looks and how it works at 3am, and of the pr
 - **Start both is the main button on Now,** first and biggest, with the sides or bottles it will use underneath, for example "Ana left, Ben right". Each twin's own Start is smaller, outlined in that twin's colour, for feeding one on their own. When one twin is already feeding, the other keeps the big Start. Both cards still fit above the tabs on a 375px phone.
 - **No dark or night mode.** You said it isn't needed, so the app is light only, even on a phone set to dark. Mentions of night below describe the app as it was reviewed.
 - The line under each Start is now full white, so it stays readable on every twin colour, orange included.
+- **Three tabs instead of four.** Timeline and History are one tab, History: the last 24 hours as a picture on top, then every feed by day, each with a chevron to show it opens. A tap on a feed in the picture opens it to change. Summary is now Health, the hub for numbers: the day's feeding with the twins side by side, a new Fed together row (it replaces the In sync panel), then the weights, with room for more. "See or change these feeds" goes from Health to that day in History. Old links to Summary and Timeline open the new tabs. The checks below describe the four tabs as they were.
 
 ## How it was checked
 

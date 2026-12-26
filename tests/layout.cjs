@@ -1,7 +1,7 @@
 // How the screens fit, on a 375px phone, a Pixel (412px) and an iPad, against the local server with a fixed family key:
 // Start both first and biggest with both cards under it, both twins in view while one feeds, one card in view when they feed together, Save and Looks right always in reach
 // in a sheet, a top bar that never runs into itself,
-// the naming screen without tabs, the Summary as one table, and a page that stays light.
+// the naming screen without tabs, three tabs (Now, Health with one table, History with the last 24 hours on top), and a page that stays light.
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://127.0.0.1:8797';
 const KEY = 'fk0123456789abcdef0123456789abcdef012345';
@@ -127,14 +127,40 @@ const barCheck = pg => pg.evaluate(() => {
   ok(tm.timers.length === 2 && tm.timers.every(b => b <= tm.tabs), 'both feeding: both timers in view above the tabs: ' + JSON.stringify(tm));
   await rpc('tf_put_feed', { p: { ...lb2, end: Date.now() } });
 
-  // 5. Summary: one table with a column for each twin
+  // 5. three tabs: Now, Health and History. A link from before, to Summary, opens Health.
   await open(P, '#summary');
   await P.waitForSelector('table.cmp');
+  const tabs = await P.$$eval('nav.tabs a', els => els.map(e => e.textContent.trim() + (e.getAttribute('aria-current') === 'page' ? '*' : '')));
+  ok(tabs.join(',') === 'Now,Health*,History' && /#health$/.test(P.url()), 'three tabs, Now, Health and History, and an old link to Summary opens Health: ' + tabs.join(',') + ' ' + P.url());
+  // Health: the day's feeding in one table with a column for each twin, its day chips inside its own panel
   const heads = await P.$$eval('.cmp thead th', els => els.map(e => e.textContent.trim()));
   const rows = await P.$$eval('.cmp tbody tr', els => els.map(e => [...e.children].map(c => c.textContent.trim())));
-  ok(heads.join(',') === 'Ana,Ben', 'Summary has a column for each twin: ' + heads.join(','));
-  ok(['Feeds', 'Feeding time', 'Longest gap', 'Average gap'].every(k => rows.some(r => r[0] === k && r.length === 3)), 'with a row each for feeds, feeding time and gaps: ' + JSON.stringify(rows.map(r => r[0])));
+  ok(heads.join(',') === 'Ana,Ben', 'Health has a column for each twin: ' + heads.join(','));
+  ok(['Feeds', 'Fed together', 'Feeding time', 'Longest gap', 'Average gap'].every(k => rows.some(r => r[0] === k && r.length === 3)), 'with a row each for feeds, feeding together, feeding time and gaps: ' + JSON.stringify(rows.map(r => r[0])));
   ok(await P.$$eval('.tiles:not(.two), .panel[style*="--c"]', els => els.length) === 0, 'and no panel of tiles per twin to scroll between');
+  ok(await P.$eval('.days', e => (e.closest('.panel') || {}).firstElementChild.textContent === 'Feeding') && await P.isVisible('.panel [data-a="wadd"]'), 'the day chips are in the Feeding panel, and the weights have their own panel');
+  // "See or change these feeds" opens History at that day, every feed showing
+  const sd = await P.getAttribute('[data-a="seeday"]', 'data-v');
+  await P.tap('[data-a="seeday"]');
+  await P.waitForSelector('#day-' + sd);
+  const land = await P.evaluate(sd => { const r = document.getElementById('day-' + sd).getBoundingClientRect(); return { hash: location.hash, top: Math.round(r.top), bottom: Math.round(r.bottom), bar: Math.round(document.querySelector('.top').getBoundingClientRect().bottom), tabs: Math.round(document.querySelector('nav.tabs').getBoundingClientRect().top), all: document.querySelector('[data-a="hist"][data-v="all"]').getAttribute('aria-pressed') }; }, sd);
+  ok(land.hash === '#history' && land.top >= land.bar && land.bottom <= land.tabs && land.all === 'true', 'See or change these feeds opens History with that day in view: ' + JSON.stringify(land));
+  // History: the last 24 hours first, a row for each twin, and a tap on a feed there opens it to change
+  const lanes = () => P.$$eval('#tl svg .nm', els => els.map(e => e.textContent).join(','));
+  ok(await lanes() === 'Ana,Ben' && await P.evaluate(() => document.querySelector('#tl').compareDocumentPosition(document.querySelector('.hl')) === Node.DOCUMENT_POSITION_FOLLOWING), 'History starts with the last 24 hours, a row for each twin, then the feeds by day: ' + await lanes());
+  ok(await P.$$eval('.hrow', els => els.length > 0 && els.every(e => getComputedStyle(e, '::after').content === '""')), 'each feed in the list has a chevron, to show it opens');
+  await P.tap('#tl svg .hit[data-f="lb1"]');
+  await P.waitForSelector('#sheet [data-a="ssave"]');
+  ok(await P.textContent('#sheet [data-a="sb"][aria-pressed="true"]') === 'Ben', 'tapping Ben’s feed in the picture opens it, ready to change');
+  await P.keyboard.press('Escape');
+  await P.waitForSelector('#sheet', { state: 'hidden' });
+  await P.tap('[data-a="hist"][data-v="a"]');
+  ok(await until(async () => await lanes() === 'Ana'), 'choosing Ana shows only her row in the picture: ' + await lanes());
+  await P.tap('[data-a="hist"][data-v="all"]');
+  // and a link from before, to Timeline, opens History
+  await open(P, '#timeline');
+  await P.waitForSelector('#tl svg .hit');
+  ok(/#history$/.test(P.url()) && await P.getAttribute('nav.tabs a[data-v="history"]', 'aria-current') === 'page', 'an old link to Timeline opens History: ' + P.url());
 
   // 6. iPad: the cards side by side; the notes wrap, their label beside the first row
   const I = (await mk({ width: 820, height: 1180 }, 'iPad', { hasTouch: true })).page;

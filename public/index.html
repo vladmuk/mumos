@@ -161,7 +161,7 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .fb.breast{fill:var(--t1)}.fb.bm{fill:var(--t2)}.fb.formula{fill:var(--t3)}
 .fb.lv{animation:blink 1.6s ease-in-out infinite}
 @keyframes blink{50%{opacity:.5}}
-.fb.sel{stroke:var(--ink);stroke-width:2}
+
 .hit{fill:transparent;cursor:pointer}
 .nowl{stroke:var(--ink2);stroke-width:1.5}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--ink2);font-weight:600}
@@ -184,16 +184,17 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .wt thead th:first-child{width:40%}
 .wt tbody th{font-weight:700;padding-right:8px}
 .wv{display:block;width:100%;min-height:44px;border:0;background:none;padding:0;text-align:left;font-weight:800}
-.selrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:44px}
 .days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
 .days .chip{flex:none}
+.panel .days{margin:0 -16px;padding:0 16px 4px}
+.tlp{margin-top:14px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(min-width:720px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .tile{background:var(--chip);box-shadow:inset 0 1px 0 var(--hl);border-radius:16px;padding:12px 14px;display:grid;gap:2px}
 .tile .v{font-size:26px;font-weight:800;line-height:1.1;white-space:nowrap}
 .tile .k{font-size:13px;color:var(--ink2);font-weight:700}
 .tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-/* Summary: one table with a column per twin, so the two are compared side by side */
+/* Health: one table with a column per twin, so the two are compared side by side */
 .cmp{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .cmp th,.cmp td{padding:9px 0 9px 14px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
 .cmp thead :is(th,td){border-top:0;padding-top:0;font-size:14px;font-weight:800;vertical-align:bottom}
@@ -207,12 +208,14 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .hl{list-style:none;margin:0;padding:0;border-radius:20px;overflow:hidden}
 .hl li+li{border-top:1px solid var(--line)}
 .pair .hrow{min-height:50px;padding-block:8px}.pair .hrow:first-child{padding-top:12px}.pair .hrow:last-child{padding-bottom:12px}
-.hrow{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;border:0;background:none;text-align:left;min-height:62px}
+.hrow{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto 8px;gap:12px;align-items:center;padding:12px 14px;border:0;background:none;text-align:left;min-height:62px}
 .ht{font-weight:800;font-variant-numeric:tabular-nums;display:grid;line-height:1.2;min-width:58px;white-space:nowrap}
 .ht small{font-weight:600;color:var(--ink2);font-size:13px}
 .hm{display:grid;gap:1px}
 .hn{display:flex;align-items:center;gap:8px;font-weight:800}
 .hd{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* a chevron: each row opens its feed to change it */
+.hrow::after{content:"";width:7px;height:7px;border:solid var(--ink2);border-width:2px 2px 0 0;transform:rotate(45deg);margin-left:-2px}
 .empty{padding:28px 8px;text-align:center;display:grid;gap:8px}
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(20,14,8,.4);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center}
 .sheet-in{width:100%;max-width:560px;max-height:100%;overflow-y:auto;overscroll-behavior:contain;background:var(--glass2);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--line);border-bottom:0;box-shadow:inset 0 1px 0 var(--hl),0 -12px 40px -18px rgba(0,0,0,.4);border-radius:24px 24px 0 0;padding:12px 16px 0;display:grid;gap:14px}
@@ -270,7 +273,7 @@ body::before,body::after{display:none}
     <a class="ib" id="optBtn" href="#options" aria-label="Babies and settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></a>
   </div>
   <nav class="tabs" aria-label="Views">
-    <a href="#home" data-v="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Now</span></a><a href="#timeline" data-v="timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8M9 12h11M4 17h10"/></svg><span>Timeline</span></a><a href="#history" data-v="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20"/><path d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" stroke-width="3"/></svg><span>History</span></a><a href="#summary" data-v="summary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19v-5M12 19V6M18 19v-8"/></svg><span>Summary</span></a>
+    <a href="#home" data-v="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Now</span></a><a href="#health" data-v="health"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C7 16.6 3.5 13.4 3.5 9.3A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 8.5 2.1c0 4.1-3.5 7.3-8.5 11.2z"/></svg><span>Health</span></a><a href="#history" data-v="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20"/><path d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" stroke-width="3"/></svg><span>History</span></a>
   </nav>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <div class="banner" id="banner" hidden></div>
@@ -287,12 +290,14 @@ const CSET=COLORS.map(c=>c[0]);
 const NOTES=['sleepy','spit up','fussy','good latch','cluster feed'];
 const ML=[70,75,80,90,100,110];
 const SIDE={L:'Left',R:'Right',B:'Both'};
-const VIEWS=['home','timeline','history','summary','options'];
-const VIEW_NAMES={home:'Now',timeline:'Timeline',history:'History',summary:'Summary',options:'Babies and settings'};
+const VIEWS=['home','health','history','options'];
+const VIEW_NAMES={home:'Now',health:'Health',history:'History',options:'Babies and settings'};
+// Links from before Health and History took over from Summary and Timeline still open the right tab.
+const OLD_VIEWS={summary:'health',timeline:'history'};
 const KEY_RE=/^[A-Za-z0-9_-]{16,80}$/;
 const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-const S={view:'home',phase:'boot',key:'',cfg:null,cfgMissing:false,map:new Map(),babies:null,since:null,outbox:[],touched:new Map(),net:'init',offSince:0,nextTry:0,fails:0,push:'',inst:null,busy:false,pkBusy:false,joinErr:'',pkErr:'',notice:'',joinVal:'',rejoin:'',undo:null,toast:null,toastT:0,hist:'all',sumDay:0,sel:'',sheet:null,prevK:{},shownK:{},guard:{},dirty:false,wmap:new Map(),wsel:null,wAll:false,html:'',split:{}};
+const S={view:'home',phase:'boot',key:'',cfg:null,cfgMissing:false,map:new Map(),babies:null,since:null,outbox:[],touched:new Map(),net:'init',offSince:0,nextTry:0,fails:0,push:'',inst:null,busy:false,pkBusy:false,joinErr:'',pkErr:'',notice:'',joinVal:'',rejoin:'',undo:null,toast:null,toastT:0,hist:'all',sumDay:0,sheet:null,prevK:{},shownK:{},guard:{},dirty:false,wmap:new Map(),wsel:null,wAll:false,html:'',split:{}};
 let FC=null,RO=null,AC=null,nameT=0,lastMin=0,WRO=null,WBOX=null,WG=null;
 
 /* prefs and this phone's copy of the log */
@@ -822,9 +827,8 @@ function renderView(){
   if(!babyList().length){if(!v.querySelector('[data-a="setup"]')){v.innerHTML=setupHTML();S.html=''}return}
   // A heading for screen readers, named after the view. The tabs show it to everyone else.
   const h='<h1 class="vh">'+(VIEW_NAMES[S.view]||VIEW_NAMES.home)+'</h1>';
-  if(S.view==='timeline'){put(h+timelineHTML());mountTL()}
-  else if(S.view==='history')put(h+historyHTML());
-  else if(S.view==='summary'){put(h+summaryHTML());mountW()}
+  if(S.view==='history'){put(h+historyHTML());mountTL()}
+  else if(S.view==='health'){put(h+healthHTML());mountW()}
   else if(S.view==='options')put(h+optionsHTML());
   else put(h+homeHTML());
   pkPrefetch();
@@ -906,31 +910,20 @@ function homeHTML(){
   return h+'<p class="foot"><button class="chip" data-a="add">Forgot one? Add a past feed</button></p>'+todoHTML();
 }
 
-/* timeline */
-function timelineHTML(){
-  return '<div class="stack"><section class="panel"><div><h2>Last 24 hours</h2><p class="small">One row per baby. Each block is a feed, coloured by type.</p></div>'+
+/* the last 24 hours, at the top of History: a row for each twin shown, a block for each feed. Tapping a block opens that feed to change it. */
+const tlBabies=()=>S.hist==='all'?babyList():babyList().filter(b=>b.id===S.hist);
+function tlHTML(){
+  const t0=Date.now()-DAY,ids=new Set(tlBabies().map(b=>b.id)),ks=new Set(feeds().filter(f=>ids.has(f.baby)&&(f.end==null||f.end>=t0)).map(typeKey));
+  const lg=[['breast','t1','Breast'],['bm','t2','Bottle · breast milk'],['formula','t3','Bottle · formula']].filter(([k])=>ks.has(k));
+  return '<section class="panel tlp"><div><h2>Last 24 hours</h2><p class="small">Tap a feed to change it.</p></div>'+
     '<div class="fig" id="tl"><svg role="img" aria-label="Feeds in the last 24 hours"></svg></div>'+
-    '<div class="legend"><span><i style="background:var(--t1)"></i>Breast</span><span><i style="background:var(--t2)"></i>Bottle · breast milk</span><span><i style="background:var(--t3)"></i>Bottle · formula</span></div>'+
-    '<div class="selrow" id="tlsel">'+selHTML()+'</div></section>'+
-    '<section class="panel">'+syncHTML()+'</section></div>';
-}
-function selHTML(){
-  const f=S.sel&&byId(S.sel);
-  if(!f)return '<span class="small">Tap a block to see that feed.</span>';
-  return '<span class="dot" style="'+cv(bcolor(f.baby))+'"></span><b>'+esc(bname(f.baby))+'</b><span>'+clock(f.start)+'–'+(f.end==null?'now':clock(f.end))+' · '+dur(flen(f))+' · '+esc(typeLabel(f))+(f.note?' · '+esc(f.note):'')+'</span><button class="chip sm" data-a="edit" data-f="'+f.id+'">Edit</button>';
-}
-function syncHTML(){
-  const bs=babyList();if(bs.length<2)return '<p class="small">Add a second baby to compare rhythms.</p>';
-  const t0=Date.now()-DAY,fa=feedsOf(bs[0].id).filter(f=>f.start>=t0),fb=feedsOf(bs[1].id).filter(f=>f.start>=t0);
-  if(!fa.length||!fb.length)return '<h2>In sync?</h2><p class="small">Log feeds for both twins to see how closely they line up.</p>';
-  let n=0;for(const f of fa)if(fb.some(g=>Math.abs(g.start-f.start)<=20*MIN))n++;
-  return '<h2>In sync?</h2><p>'+n+' of '+esc(bs[0].name)+'’s '+fa.length+' feeds started within 20 minutes of one of '+esc(bs[1].name)+'’s.</p>';
+    (lg.length?'<div class="legend">'+lg.map(([,c,l])=>'<span><i style="background:var(--'+c+')"></i>'+l+'</span>').join('')+'</div>':'')+'</section>';
 }
 function mountTL(){const box=$('#tl');if(!box)return;if(RO)RO.disconnect();RO=new ResizeObserver(()=>drawTL());RO.observe(box);drawTL()}
 function drawTL(){
   const box=$('#tl');if(!box)return;
   const s=box.querySelector('svg'),W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
-  const now=Date.now(),t0=now-DAY,bs=babyList(),narrow=W<520;
+  const now=Date.now(),t0=now-DAY,bs=tlBabies(),narrow=W<520;
   const Lp=narrow?66:96,Rp=10,T=4,lane=58,axisY=T+bs.length*lane+4;
   box.style.height=(axisY+26)+'px';
   const x=t=>Lp+(t-t0)/DAY*(W-Lp-Rp);
@@ -948,9 +941,9 @@ function drawTL(){
     g+='<rect x="'+Lp+'" y="'+(y+15)+'" width="'+(W-Lp-Rp)+'" height="28" rx="6" class="lane"/>';
     for(const f of list){
       const x1=x(Math.max(f.start,t0)),x2=x(Math.min(f.end==null?now:f.end,now)),w=Math.max(4,x2-x1);
-      g+='<rect x="'+x1.toFixed(1)+'" y="'+(y+17)+'" width="'+w.toFixed(1)+'" height="24" rx="4" class="fb '+typeKey(f)+(f.end==null?' lv':'')+(S.sel===f.id?' sel':'')+'"/>';
+      g+='<rect x="'+x1.toFixed(1)+'" y="'+(y+17)+'" width="'+w.toFixed(1)+'" height="24" rx="4" class="fb '+typeKey(f)+(f.end==null?' lv':'')+'"/>';
       const hw=Math.max(w,24);
-      hits+='<rect x="'+(x1+w/2-hw/2).toFixed(1)+'" y="'+(y+9)+'" width="'+hw.toFixed(1)+'" height="40" class="hit" data-a="tsel" data-f="'+esc(f.id)+'"><title>'+esc(b.name+' · '+clock(f.start)+' · '+typeLabel(f))+'</title></rect>';
+      hits+='<rect x="'+(x1+w/2-hw/2).toFixed(1)+'" y="'+(y+9)+'" width="'+hw.toFixed(1)+'" height="40" class="hit" data-a="edit" data-f="'+esc(f.id)+'"><title>'+esc(b.name+' · '+clock(f.start)+' · '+typeLabel(f))+'</title></rect>';
     }
   });
   const nx=x(now).toFixed(1);
@@ -959,14 +952,14 @@ function drawTL(){
   s.innerHTML=g+hits;
 }
 
-/* summary */
+/* health: the day's feeding numbers with the twins side by side, then the weights. New panels go here too. */
 function daySum(id,ds){
   const de=addDays(ds,1),now=Date.now(),all=feedsOf(id).slice().reverse(),inDay=[],gaps=[];
   all.forEach((f,i)=>{if(f.start>=ds&&f.start<de){inDay.push(f);if(i>0)gaps.push(fm(f.start)-fm(all[i-1].start))}});
   const total=inDay.reduce((a,f)=>a+flen(f,now),0),bot=inDay.filter(f=>f.kind==='bottle'),withMl=bot.filter(f=>f.ml);
   return{n:inDay.length,total,longest:gaps.length?Math.max(...gaps):null,avg:gaps.length?gaps.reduce((a,b)=>a+b,0)/gaps.length:null,breast:inDay.filter(f=>f.kind==='breast').length,bm:inDay.filter(f=>typeKey(f)==='bm').length,formula:inDay.filter(f=>typeKey(f)==='formula').length,ml:withMl.reduce((a,f)=>a+f.ml,0),mlN:withMl.length,noMl:bot.length-withMl.length};
 }
-function summaryHTML(){
+function healthHTML(){
   const today=day0(Date.now()),bs=babyList();
   const born=bs.map(b=>b.born).filter(Boolean).sort()[0];
   const oldest=feeds().length?day0(feeds()[feeds().length-1].start):today;
@@ -976,16 +969,20 @@ function summaryHTML(){
   let chips='';for(let d=today;d>=first;d=addDays(d,-1))chips+='<button class="chip" data-a="sday" data-v="'+d+'" aria-pressed="'+(d===S.sumDay)+'">'+esc(dayLabel(d))+'</button>';
   // One table, a column per twin, so the two can be compared at a glance.
   const sums=bs.map(b=>daySum(b.id,S.sumDay)),anyMl=sums.some(s=>s.mlN),any=k=>sums.some(s=>s[k]);
+  // Fed together: the twin's feeds that started within 20 minutes of one of the other twin's.
+  const two=bs.length===2,de=addDays(S.sumDay,1);
+  if(two)sums.forEach((s,i)=>{const o=feedsOf(bs[1-i].id);s.tog=feedsOf(bs[i].id).filter(f=>f.start>=S.sumDay&&f.start<de&&o.some(g=>Math.abs(g.start-f.start)<=20*MIN)).length});
   const row=(k,f,cls)=>'<tr'+(cls?' class="'+cls+'"':'')+'><th scope="row">'+k+'</th>'+sums.map(s=>'<td>'+f(s)+'</td>').join('')+'</tr>';
   // what the feeds were, only on a day with more than one kind
   const kinds=[['breast','Breast'],['bm','Bottle · breast milk'],['formula','Bottle · formula']].filter(([k])=>any(k));
   const noMl=anyMl?bs.map((b,i)=>{const n=sums[i].noMl;return n?esc(b.name)+': '+(n===1?'1 bottle':n+' bottles')+' without an amount, left out of bottle milk.':''}).filter(Boolean).join(' '):'';
-  return '<div class="stack"><div class="days" role="group" aria-label="Day">'+chips+'</div>'+
-    '<section class="panel"><table class="cmp"><caption class="vh">'+esc(dayLabel(S.sumDay))+'</caption><thead><tr><td></td>'+bs.map(b=>'<th scope="col">'+mark(b)+'<span>'+esc(b.name)+'</span></th>').join('')+'</tr></thead><tbody>'+
-    row('Feeds',s=>s.n)+(kinds.length>1?kinds.map(([k,l])=>row(l,s=>s[k]||'–','sub')).join(''):'')+
+  return '<div class="stack"><section class="panel"><h2>Feeding</h2><div class="days" role="group" aria-label="Day">'+chips+'</div>'+
+    '<table class="cmp"><caption class="vh">'+esc(dayLabel(S.sumDay))+'</caption><thead><tr><td></td>'+bs.map(b=>'<th scope="col">'+mark(b)+'<span>'+esc(b.name)+'</span></th>').join('')+'</tr></thead><tbody>'+
+    row('Feeds',s=>s.n)+(kinds.length>1?kinds.map(([k,l])=>row(l,s=>s[k]||'–','sub')).join(''):'')+(two?row('Fed together',s=>s.n?s.tog+' of '+s.n:'–'):'')+
     row('Feeding time',s=>s.n?dur(s.total):'–')+row('Longest gap',s=>s.longest==null?'–':dur(s.longest))+row('Average gap',s=>s.avg==null?'–':dur(s.avg))+
     (anyMl?row('Bottle milk',s=>s.mlN?s.ml+' ml':'–')+(sums.some(s=>s.mlN>1)?row('Per bottle',s=>s.mlN?Math.round(s.ml/s.mlN)+' ml':'–'):''):'')+'</tbody></table>'+
-    '<p class="small">Gaps run from the start of one feed to the start of the next.'+(noMl?' '+noMl:'')+'</p></section>'+weightsHTML()+'</div>';
+    '<p class="small">Gaps run from the start of one feed to the start of the next.'+(two?' Fed together means within 20 minutes of the other twin.':'')+(noMl?' '+noMl:'')+'</p>'+
+    (sums.some(s=>s.n)?'<div class="row"><button class="chip" data-a="seeday" data-v="'+S.sumDay+'">See or change these feeds</button></div>':'')+'</section>'+weightsHTML()+'</div>';
 }
 
 /* weights, about once a week: the latest for each baby, a chart, and a table that is also the chart in words */
@@ -1100,7 +1097,7 @@ function historyHTML(){
   let fs=feeds();if(S.hist!=='all')fs=fs.filter(f=>f.baby===S.hist);
   const tools='<div class="bar2"><div class="row" role="group" aria-label="Show">'+[['all','All']].concat(bs.map(b=>[b.id,b.name])).map(([k,l])=>'<button class="chip sm" data-a="hist" data-v="'+k+'" aria-pressed="'+(S.hist===k)+'">'+esc(l)+'</button>').join('')+'</div><button class="chip" data-a="add">Add a feed</button></div>';
   if(!fs.length)return tools+'<div class="empty"><h2>No feeds yet</h2><p class="small">Start a feed on the Now tab, or add one you forgot.</p></div>';
-  let h=tools,cur=-1,open=false,shown=0;
+  let h=tools+tlHTML(),cur=-1,open=false,shown=0;
   const ends=new Set(bs.map(b=>{const l=feedsOf(b.id)[0];return l&&l.id})),per=new Map();
   for(const f of fs){const d=day0(f.start);per.set(d,(per.get(d)||0)+1)}
   const limit=S.histAll?-Infinity:addDays(day0(now),-13);
@@ -1115,7 +1112,7 @@ function historyHTML(){
     if(done.has(f.id))continue;
     const d=day0(f.start);
     if(d<limit&&shown&&d!==cur)break;
-    if(d!==cur){if(open)h+='</ul>';cur=d;open=true;const n=per.get(d);h+='<h2 class="dh">'+esc(dayLabel(d))+'<span class="small">'+n+(n===1?' feed':' feeds')+'</span></h2><ul class="hl">'}
+    if(d!==cur){if(open)h+='</ul>';cur=d;open=true;const n=per.get(d);h+='<h2 class="dh" id="day-'+d+'">'+esc(dayLabel(d))+'<span class="small">'+n+(n===1?' feed':' feeds')+'</span></h2><ul class="hl">'}
     const pr=f.tandem&&tw.get(f.tandem);
     if(pr&&pr.length===2&&day0(pr[1].start)===d){
       const [x,y]=bs.findIndex(b=>b.id===pr[0].baby)<=bs.findIndex(b=>b.id===pr[1].baby)?pr:[pr[1],pr[0]];
@@ -1360,8 +1357,8 @@ function tick(){
   if(Math.floor(now/MIN)!==lastMin){lastMin=Math.floor(now/MIN);
     paintTop();
     for(const [k,t] of S.touched)if(now-t>5*MIN)S.touched.delete(k);
-    if(ready&&S.view==='timeline')drawTL();
-    if(ready&&S.view==='summary'&&!editing())renderView();
+    if(ready&&S.view==='history')drawTL();
+    if(ready&&S.view==='health'&&!editing())renderView();
   }
 }
 
@@ -1451,11 +1448,16 @@ async function joinFamily(given){
   S.busy=false;renderView();
 }
 function route(){
-  const h=location.hash.slice(1);S.view=VIEWS.includes(h)?h:'home';
-  if(RO&&S.view!=='timeline'){RO.disconnect();RO=null}
-  if(WRO&&S.view!=='summary'){WRO.disconnect();WRO=null;WBOX=null}
+  let h=location.hash.slice(1);
+  if(OLD_VIEWS[h]){h=OLD_VIEWS[h];try{history.replaceState(null,'',location.pathname+location.search+'#'+h)}catch(e){}}
+  S.view=VIEWS.includes(h)?h:'home';
+  if(RO&&S.view!=='history'){RO.disconnect();RO=null}
+  if(WRO&&S.view!=='health'){WRO.disconnect();WRO=null;WBOX=null}
   S.wsel=null;
-  render();window.scrollTo(0,0);
+  render();
+  // From Health's "See or change these feeds": that day's heading, just under the top bar.
+  const el=S.goDay&&$('#day-'+S.goDay);S.goDay=0;
+  window.scrollTo(0,el?Math.max(0,el.getBoundingClientRect().top+scrollY-$('.top').offsetHeight-8):0);
 }
 
 /* ------------ events ------------ */
@@ -1494,10 +1496,10 @@ D.addEventListener('click',e=>{
     case 'wall':S.wAll=true;renderView();break;
     case 'ssave':sheetSave();break;
     case 'sdel':sheetDel();break;
-    case 'tsel':S.sel=S.sel===f?'':f;$('#tlsel').innerHTML=selHTML();drawTL();break;
     case 'sday':S.sumDay=+v;renderView();break;
     case 'hist':S.hist=v;renderView();break;
     case 'older':S.histAll=true;renderView();break;
+    case 'seeday':S.hist='all';S.goDay=+v;if(+v<addDays(day0(Date.now()),-13))S.histAll=true;location.hash='history';break;
     case 'ivl':act.ivl(b,+v);break;
     case 'color':act.color(b,v);break;
     case 'chime':{const on=pref('chime','0')!=='1';setPref('chime',on?'1':'0');if(on){unlockAudio();chime()}renderView();break}

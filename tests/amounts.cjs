@@ -96,12 +96,12 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   ok(/Bottle · formula/.test(sg) && !/ml/.test(sg), 'the next feed suggests a bottle of formula, with no amount chosen for you: ' + sg);
   ok(await until(async () => /110 ml/.test(await B.textContent('.card')), 25000), 'the iPad shows the amount after it syncs');
 
-  // 4. Summary: milk from bottles
-  await A.goto(BASE + '/?join=' + KEY + '#summary');
+  // 4. Health: milk from bottles
+  await A.goto(BASE + '/?join=' + KEY + '#health');
   await A.waitForSelector('table.cmp');
   const sumRows = await A.$$eval('.cmp tbody tr', els => els.map(e => [...e.children].map(c => c.textContent.trim())));
   const sumRow = k => sumRows.find(r => r[0] === k) || [];
-  ok(sumRow('Bottle milk')[1] === '110 ml' && !sumRows.some(r => r[0] === 'Per bottle') && sumRow('Bottle milk')[2] === '–', 'Summary: Ana’s column has bottle milk 110 ml, and no per bottle row for a single bottle: ' + JSON.stringify(sumRows));
+  ok(sumRow('Bottle milk')[1] === '110 ml' && !sumRows.some(r => r[0] === 'Per bottle') && sumRow('Bottle milk')[2] === '–', 'Health: Ana’s column has bottle milk 110 ml, and no per bottle row for a single bottle: ' + JSON.stringify(sumRows));
 
   // 5. weights
   const day = n => A.evaluate(n => { const d = new Date(); d.setDate(d.getDate() - n); const p = x => String(x).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }, n);
@@ -169,7 +169,7 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   ok(/future/.test(await A.textContent('#shErr')), 'a day in the future is refused');
   await A.keyboard.press('Escape');
   // the iPad gets the weights too
-  await B.goto(BASE + '/?join=' + KEY + '#summary');
+  await B.goto(BASE + '/?join=' + KEY + '#health');
   ok(await until(async () => (await B.$$('#wfig svg .wpt')).length === 3, 25000), 'the iPad draws the same weights');
 
   // 6. a phone whose saved copy is from before weights fetches everything once
@@ -180,12 +180,12 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
     localStorage.setItem('twinfeeds.key', key);
     localStorage.setItem('twinfeeds.cache', JSON.stringify({ key, since, babies: { a: { name: 'Ana', color: '#5b47d6', interval: 180, order: 0 }, b: { name: 'Ben', color: '#1b7f45', interval: 180, order: 1 } }, feeds: [] }));
   }, [KEY, now]);
-  await C.goto(BASE + '/#summary');
+  await C.goto(BASE + '/#health');
   ok(await until(async () => (await C.$$('.wt tbody tr')).length === 2), 'an updated phone shows weights added before it updated');
 
   // 7. light only: on a phone set to dark mode the chart keeps each twin's own colour
   const Dk = (await mk({ width: 820, height: 1180 }, 'dark phone', { colorScheme: 'dark' })).page;
-  await Dk.goto(BASE + '/?join=' + KEY + '#summary');
+  await Dk.goto(BASE + '/?join=' + KEY + '#health');
   await Dk.waitForSelector('#wfig svg .wln');
   const stroke = await Dk.$eval('#wfig .wln', e => getComputedStyle(e).stroke);
   ok(stroke === 'rgb(91, 71, 214)', 'on a phone in dark mode, Ana’s line keeps her violet: ' + stroke);
@@ -194,11 +194,11 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   const ls = Math.floor((Date.now() - 3 * 3600000) / 60000) * 60000 + 40000;
   ok((await rpc('tf_put_feed', { p: { id: 'lenchk1', baby: 'b', start: ls, end: ls + 25.5 * 60000, kind: 'breast', side: 'L' } })).status === 200, 'a feed whose times have seconds in them is saved');
   await A.goto(BASE + '/?join=' + KEY + '#history');
-  await A.waitForSelector('[data-f="lenchk1"]');
-  const hr = (await A.textContent('[data-f="lenchk1"]')).replace(/\s+/g, ' ');
+  await A.waitForSelector('.hrow[data-f="lenchk1"]');
+  const hr = (await A.textContent('.hrow[data-f="lenchk1"]')).replace(/\s+/g, ' ');
   // en-GB writes morning times as 9:03, so the hour may be one digit
   ok(/– \d{1,2}:\d\d/.test(hr) && /26m/.test(hr), 'History gives it 26 minutes, the gap between its times: ' + hr);
-  await A.tap('[data-f="lenchk1"]');
+  await A.tap('.hrow[data-f="lenchk1"]');
   await A.waitForSelector('#shL');
   ok(await len() === '26m', 'the sheet agrees: ' + await len());
   await A.tap('#sheet [data-a="sadj"][data-v="5"]');

@@ -12,6 +12,7 @@ This repo is public. Never commit personal details (names, dates of birth, famil
 - The app is light only: no dark or night mode, even on a phone set to dark. The parents asked for that, so don't add one back.
 - On a 375 × 812 phone, while one twin feeds, the other twin's card stays in view, and Save stays in reach in every sheet. `tests/layout.cjs` measures this; keep it passing rather than loosening it.
 - Feeding together is the usual way: when neither twin is feeding, Start both is the first and biggest button on Now, and each card's own Start is the smaller one, for feeding one twin alone.
+- Three tabs: Now for feeding, Health for the numbers and weights, History for the last 24 hours and every feed, each one a tap away from being changed. Something new to track gets a panel in Health, not a new tab. The parents asked for this, to keep it simple with room to grow.
 - Keep it simple. One obvious control beats settings and options.
 - Never print secrets. Never commit `.env*` files or `.setup-state.json`.
 - Commit messages say what changed for the parents, in one line.

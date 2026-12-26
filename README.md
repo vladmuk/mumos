@@ -7,10 +7,10 @@ A feeding tracker for newborn twins, made for two tired parents and one free han
 - **Bottle amounts** in one tap: 70, 75, 80, 90, 100 or 110 ml
 - **A quick check after Stop:** move the start or end by 5, 10 or 30 min, or pick the amount, then Looks right
 - **Change how long a feed took** later: tap Change on the message, or next to the last feed on the card, then −5 or +5 min, or 5 to 45 min
-- **Weights** for each baby, about once a week, in Summary: the latest, the change since last time, a chart and a table
+- **Weights** for each baby, about once a week, in Health: the latest, the change since last time, a chart and a table
 - A dial per baby counting to the next feed, measured from the **start** of the last feed (default 3 h, 2–4 h per baby)
 - **Reminders on both phones** when a feed is due and again at 30 minutes overdue, even with the phone locked, with **Snooze 15 min**
-- A 24-hour timeline, a daily summary with the twins side by side (feeds, feeding time, longest and average gap, milk from bottles), and history by day with edit and delete
+- Three tabs. **Now** for feeding. **Health** for the numbers: each day with the twins side by side (feeds, how many they had together, feeding time, longest and average gap, milk from bottles), then their weights, with room for more later. **History** for the record: the last 24 hours as a picture, then every feed by day. Tap any feed, in the picture or the list, to change or delete it. "See or change these feeds" in Health opens that day in History
 - Undo for the last action, and a CSV export (feeds, amounts and weights)
 - A frosted-glass look over a soft glow in the twins' colours, light only, the same on every phone. On phones the tabs sit at the bottom, in thumb reach.
 - **Anyone can start a feed log** in one tap: no email, no password. Each family's log is its own.

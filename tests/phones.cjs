@@ -236,9 +236,9 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   await A.page.goto(BASE + '/?join=' + key + '#home');
   await A.page.waitForSelector('.card');
   await A.page.screenshot({ path: OUT + '/5-home-A.png', fullPage: true });
-  await B.page.goto(BASE + '/?join=' + key + '#timeline');
+  await B.page.goto(BASE + '/?join=' + key + '#history');
   await B.page.waitForSelector('#tl svg rect');
-  await B.page.screenshot({ path: OUT + '/7-timeline-B.png', fullPage: true });
+  await B.page.screenshot({ path: OUT + '/7-history-B.png', fullPage: true });
 
   const st = JSON.parse((await j('/__stats')).body);
   console.log('rpc calls:', JSON.stringify(st.rpc), '; api calls:', JSON.stringify(st.api));
