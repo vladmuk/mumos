@@ -55,6 +55,9 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   // 2. stop, then change how long it took, straight from the toast
   await A.waitForTimeout(400);
   await A.tap('[data-a="stop"]');
+  await A.waitForSelector('#sheet [data-a="dok"]');
+  ok(await A.getAttribute('#sheet [data-a="dml"][data-v="110"]', 'aria-pressed') === 'true', 'the time check shows 110 ml');
+  await A.tap('#sheet [data-a="dok"]');
   await A.waitForSelector('#toast [data-a="edit"]');
   ok(/^Ana fed /.test(await A.textContent('#toast span')), 'toast after Stop: ' + await A.textContent('#toast'));
   await A.tap('#toast [data-a="edit"]');
@@ -192,7 +195,7 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   await A.goto(BASE + '/?join=' + KEY + '#history');
   await A.waitForSelector('[data-f="lenchk1"]');
   const hr = (await A.textContent('[data-f="lenchk1"]')).replace(/\s+/g, ' ');
-  ok(/– \d\d:\d\d/.test(hr) && /26m/.test(hr), 'History gives it 26 minutes, the gap between its times: ' + hr);
+  ok(/– \d?\d:\d\d/.test(hr) && /26m/.test(hr), 'History gives it 26 minutes, the gap between its times: ' + hr);
   await A.tap('[data-f="lenchk1"]');
   await A.waitForSelector('#shL');
   ok(await len() === '26m', 'the sheet agrees: ' + await len());
