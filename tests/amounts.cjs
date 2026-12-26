@@ -193,7 +193,8 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   await A.goto(BASE + '/?join=' + KEY + '#history');
   await A.waitForSelector('[data-f="lenchk1"]');
   const hr = (await A.textContent('[data-f="lenchk1"]')).replace(/\s+/g, ' ');
-  ok(/– \d\d:\d\d/.test(hr) && /26m/.test(hr), 'History gives it 26 minutes, the gap between its times: ' + hr);
+  // en-GB writes morning times as 9:03, so the hour may be one digit
+  ok(/– \d{1,2}:\d\d/.test(hr) && /26m/.test(hr), 'History gives it 26 minutes, the gap between its times: ' + hr);
   await A.tap('[data-f="lenchk1"]');
   await A.waitForSelector('#shL');
   ok(await len() === '26m', 'the sheet agrees: ' + await len());
