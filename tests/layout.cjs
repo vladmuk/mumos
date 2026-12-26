@@ -1,5 +1,6 @@
 // How the screens fit, on a 375px phone, a Pixel (412px) and an iPad, against the local server with a fixed family key:
-// both twins in view while one feeds, Save always in reach in a sheet, a top bar that never runs into itself,
+// both twins in view while one feeds, one card in view when they feed together, Save and Looks right always in reach
+// in a sheet, a top bar that never runs into itself,
 // the naming screen without tabs, the Summary as one table, and night colours that stay visible.
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://127.0.0.1:8797';
@@ -137,12 +138,39 @@ const barCheck = pg => pg.evaluate(() => {
   ok(/Synced/.test(await T.textContent('#toast')), 'a tap on the dot says what it means: ' + await T.textContent('#toast'));
   await nc.setOffline(true);
   await T.tap('.card [data-a="stop"]');
+  // Stop asks to check the times; Undo shows once they look right
+  await T.tap('#sheet [data-a="dok"]');
   ok(await until(async () => /Offline · 1 to send/.test(await T.textContent('#sync')) && !(await barCheck(T)).quiet, 30000), 'offline: the bar says so, in words');
   await T.waitForSelector('#undoBtn:not([hidden])', { timeout: 20000 });
   bar = await barCheck(T);
   ok(!bar.clash && !bar.name, 'offline with Undo on a 360px phone: the name gives way and nothing overlaps: ' + JSON.stringify(bar));
   await nc.setOffline(false);
   ok(await until(async () => !!(await T.$('#sync.ok')), 30000), 'back online, synced');
+
+  // 8b. fed together on the 375 phone: one card with one Stop, all of it in view, and the time check's buttons in reach
+  const { ctx: dc, page: J } = await mk({ width: 375, height: 812 }, 'together', PHONE);
+  await open(J);
+  await J.waitForSelector('[data-a="both"]');
+  await J.tap('[data-a="both"]');
+  await J.waitForSelector('.card.duo');
+  const inView = () => J.evaluate(() => { const c = document.querySelector('.card.duo').getBoundingClientRect(); return { cards: document.querySelectorAll('.card').length, top: Math.round(c.top), bottom: Math.round(c.bottom), tabs: Math.round(document.querySelector('nav.tabs').getBoundingClientRect().top) }; });
+  let du = await inView();
+  ok(du.cards === 1 && du.top >= 0 && du.bottom <= du.tabs, 'fed together: one card for both, all of it in view above the tabs: ' + JSON.stringify(du));
+  await J.tap('.card.duo [data-a="tmilk"][data-v="bm"]');
+  await J.waitForSelector('.card.duo .mls');
+  const dml = await J.$$eval('.card.duo .mls [data-a="tml"]', els => els.map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.top), +b.width.toFixed(1)]; }));
+  ok(new Set(dml.map(b => b[0])).size === 1 && dml.every(b => b[1] >= 44), 'a bottle for both: the six amounts fit on one row, each at least 44px wide: ' + JSON.stringify(dml));
+  du = await inView();
+  ok(du.bottom <= du.tabs, 'and the card is still all in view: ' + JSON.stringify(du));
+  const dn = await J.$eval('.card.duo .notes', e => ({ h: e.clientHeight, sw: e.scrollWidth, cw: e.clientWidth }));
+  ok(dn.sw > dn.cw && dn.h < 60, 'its notes are one row that scrolls sideways: ' + JSON.stringify(dn));
+  await J.tap('.card.duo [data-a="stopBoth"]');
+  await J.waitForSelector('#sheet [data-a="dok"]');
+  const ck = await J.evaluate(() => { const b = document.querySelector('#sheet [data-a="dok"]').getBoundingClientRect(); return { pinned: !!document.querySelector('#sheet .sh-foot [data-a="dok"]'), top: Math.round(b.top), bottom: Math.round(b.bottom), vh: innerHeight }; });
+  ok(ck.pinned && ck.top >= 0 && ck.bottom <= ck.vh, 'Stop asks to check the times, with Looks right pinned in reach: ' + JSON.stringify(ck));
+  await J.tap('#sheet [data-a="dok"]');
+  await J.waitForSelector('#sheet', { state: 'hidden' });
+  await dc.close();
 
   // 9. naming the twins: no tabs, settings or status before there are twins to show
   await sql('delete from feeds'); await sql('delete from babies');

@@ -4,9 +4,10 @@ A feeding tracker for newborn twins, made for two tired parents and one free han
 
 - A big **Start feed** button per baby, with a live timer, Stop, side or bottle type, quick notes and "−5 min" for a feed that started earlier
 - **Bottle amounts** in one tap: 70, 75, 80, 90, 100 or 110 ml
-- **Change how long a feed took** after Stop: tap Change on the message, or next to the last feed on the card, then −5 or +5 min, or 5 to 45 min
+- **A quick check after Stop:** move the start or end by 5, 10 or 30 min, or pick the amount, then Looks right
+- **Change how long a feed took** later: tap Change on the message, or next to the last feed on the card, then −5 or +5 min, or 5 to 45 min
 - **Weights** for each baby, about once a week, in Summary: the latest, the change since last time, a chart and a table
-- **Start both together** for tandem feeds (opposite sides)
+- **Start both** for tandem feeds: one card with one timer and one Stop, opposite sides, and each choice made once for both. "Different for each twin?" splits it into two cards
 - A dial per baby counting to the next feed, measured from the **start** of the last feed (default 3 h, 2–4 h per baby)
 - **Reminders on both phones** when a feed is due and again at 30 minutes overdue, even with the phone locked, with **Snooze 15 min**
 - A 24-hour timeline, a daily summary with the twins side by side (feeds, feeding time, longest and average gap, milk from bottles), and history by day with edit and delete

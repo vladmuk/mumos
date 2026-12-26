@@ -55,6 +55,9 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   // 2. stop, then change how long it took, straight from the toast
   await A.waitForTimeout(400);
   await A.tap('[data-a="stop"]');
+  await A.waitForSelector('#sheet [data-a="dok"]');
+  ok(await A.getAttribute('#sheet [data-a="dml"][data-v="110"]', 'aria-pressed') === 'true', 'the time check shows 110 ml');
+  await A.tap('#sheet [data-a="dok"]');
   await A.waitForSelector('#toast [data-a="edit"]');
   ok(/^Ana fed /.test(await A.textContent('#toast span')), 'toast after Stop: ' + await A.textContent('#toast'));
   await A.tap('#toast [data-a="edit"]');

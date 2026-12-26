@@ -27,7 +27,7 @@ A review of every screen for how it looks and how it works at 3am, and of the pr
 
 ## Checked and fine
 
-- One tap starts or stops a feed, with the side to use next on the button. Start both together and Stop both for tandem feeds.
+- One tap starts or stops a feed, with the side to use next on the button. Start both, then one card and one Stop while they feed together.
 - Undo for 5 minutes, and Change on the message after Stop, for the length or the amount.
 - Every button is at least 44px, including the six amounts on a 375px phone.
 - Contrast passes by day and at night, with fallbacks for phones without blur, and for reduced transparency and reduced motion.
