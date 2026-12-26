@@ -46,13 +46,15 @@ A review of every screen for how it looks and how it works at 3am, and of the pr
 
 In order of how much they would help:
 
-1. **Nappies, wet and dirty.** In the first weeks they are how midwives and health visitors judge whether a baby is getting enough milk, and they ask about them. One tap per twin on the card, and a row in Summary.
-2. **The last 7 days.** Summary shows one day at a time. A small chart of feeds and bottle milk per day for each twin would show whether things are settling.
-3. **Vitamin D, or any daily medicine.** In the UK, breastfed babies are advised a daily vitamin D supplement. A tick per twin per day means neither parent gives it twice.
-4. **Pumping.** When and how much was expressed, if one of you pumps.
-5. **A reminder a little early,** for example 10 minutes before a feed is due, set on each phone.
+1. **The last 7 days.** Summary shows one day at a time. A small chart of feeds and bottle milk per day for each twin would show whether things are settling.
+2. **Vitamin D, or any daily medicine.** In the UK, breastfed babies are advised a daily vitamin D supplement. A tick per twin per day means neither parent gives it twice.
+3. **Pumping.** When and how much was expressed, if one of you pumps.
+4. **A reminder a little early,** for example 10 minutes before a feed is due, set on each phone.
 
-Sleep tracking is left out on purpose: it would make the main screen busier for little gain.
+Left out on purpose:
+
+- **Nappies.** You decided there is no need to track them.
+- **Sleep.** It would make the main screen busier for little gain.
 
 ### Small trade-offs to watch
 
