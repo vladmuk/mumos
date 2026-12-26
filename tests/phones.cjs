@@ -102,7 +102,7 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   await A.page.evaluate(() => dispatchEvent(new Event('online')));
   ok(await until(async () => (await cardState(B, 'b') || '').includes('feeding'), 25000), 'B sees it once A is back online');
   await A.page.click('.card.feeding [data-a="stop"]');
-  ok(await A.page.textContent('#dM0v') === '90 ml', 'Max’s next bottle starts at 90 ml, what he had last time: ' + await A.page.textContent('#dM0v'));
+  ok(await A.page.textContent('#dM0v') === '80 ml', 'Max’s next bottle starts at 80 ml again, though he had 90 last time: ' + await A.page.textContent('#dM0v'));
   await A.page.click('#sheet [data-a="dok"]');
 
   // 7. reload A: opens straight from this phone's copy

@@ -330,7 +330,7 @@ const MIN=6e4,HOUR=36e5,DAY=864e5,pad=n=>String(n).padStart(2,'0');
 const COLORS=[['#5b47d6','Violet'],['#1b7f45','Green'],['#2563c9','Blue'],['#0f766e','Teal'],['#c0396e','Rose'],['#c24e14','Orange']];
 const CSET=COLORS.map(c=>c[0]);
 const NOTES=['sleepy','spit up','fussy','good latch','cluster feed'];
-// A bottle's amount starts at 80 ml, then at what that twin had last time; − and + move it 10 ml.
+// A bottle's amount always starts at 80 ml, as the parents asked; − and + move it 10 ml.
 const ML0=80,MLLO=10,MLHI=400;
 const SIDE={L:'Left',R:'Right',B:'Both'};
 const VIEWS=['home','health','history','options'];
@@ -424,11 +424,10 @@ function pillText(s,now){
   switch(s.k){case 'feed':return 'Feeding';case 'none':return 'No feeds yet';case 'next':return 'Due '+clock(s.due)+' · in '+durUp(s.left);case 'snz':return 'Snoozed · '+durUp(s.left);case 'due':return 'Due now';default:return 'Overdue · '+dur(now-s.due)}
 }
 const lastSide=id=>{const f=feedsOf(id).find(f=>f.kind==='breast'&&f.side);return f?f.side:null};
-const lastMl=(id,not)=>{const f=feedsOf(id).find(f=>f.kind==='bottle'&&f.ml&&f.id!==not);return f?f.ml:ML0};
 // 10 ml a tap, on whole tens: 75 goes to 80 or 70
 const mlStep=(m,dir)=>dir>0?Math.floor(m/10)*10+10:Math.ceil(m/10)*10-10;
 // A bottle that ends with no amount gets the one it starts at, so the sheet after Stop opens on it.
-const withMl=f=>f.kind==='bottle'&&!f.ml?{...f,ml:lastMl(f.baby,f.id)}:f;
+const withMl=f=>f.kind==='bottle'&&!f.ml?{...f,ml:ML0}:f;
 function suggest(id){
   const last=feedsOf(id)[0];
   if(last&&last.kind==='bottle')return{kind:'bottle',side:null,milk:last.milk||'bm'};
@@ -680,7 +679,7 @@ function paintDone(){
   h+=grp(['dB','Breast'],two?ch('dtside','','LR',[bs[0]+' left',bs[1]+' right'],sides('L','R'))+ch('dtside','','RL',[bs[0]+' right',bs[1]+' left'],sides('R','L'))
     :['L','R','B'].map(v=>ch('dtype','breast',v,SIDE[v],f.kind==='breast'&&f.side===v)).join(''));
   h+=grp(['dK','Bottle'],[['bm','Breast milk'],['formula','Formula']].map(([v,l])=>two?ch('dtmilk','',v,l,milk(v)):ch('dtype','bottle',v,l,milk(v))).join(''));
-  fs.forEach((x,i)=>{if(x.kind!=='bottle')return;const m=x.ml||lastMl(x.baby,x.id),id='dM'+i;
+  fs.forEach((x,i)=>{if(x.kind!=='bottle')return;const m=x.ml||ML0,id='dM'+i;
     h+=lab(id,two?bs[i]:'Amount')+stepper(id,id+'v',m+' ml','','dml',x.id,1,'10 ml less','10 ml more',mlStep(m,-1)>=MLLO,mlStep(m,1)<=MLHI)});
   $('#sheet').innerHTML='<div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="shT">'+
     '<div class="sh-head"><h2 id="shT" tabindex="-1">'+bs.join(' and ')+'’s feed</h2><button class="ib" data-a="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+
@@ -690,7 +689,7 @@ function paintDone(){
 function doneAct(a,v,fid,k){
   const sh=S.sheet;if(!sh||sh.mode!=='done')return;const fs=doneFeeds(),keep=sh.keep||(sh.keep={});
   // switching to the breast and back keeps the amount that was showing
-  const ml=x=>x.kind==='bottle'&&x.ml?x.ml:keep[x.id]||lastMl(x.baby,x.id),off=x=>{if(x.kind==='bottle'&&x.ml)keep[x.id]=x.ml};
+  const ml=x=>x.kind==='bottle'&&x.ml?x.ml:keep[x.id]||ML0,off=x=>{if(x.kind==='bottle'&&x.ml)keep[x.id]=x.ml};
   if(a==='dopen'){sh.orig.forEach(putF);closeSheet(true);return}
   if(a==='dlen'){const ns=lenMove(fs,v);if(!ns)return;ns.forEach(putF)}
   if(a==='dml'){const x=fs.find(y=>y.id===fid);if(!x||x.kind!=='bottle')return;const m=mlStep(ml(x),v);if(m<MLLO||m>MLHI)return;putF({...x,ml:m})}
@@ -1327,8 +1326,8 @@ function doSetup(){
 /* add / edit sheet */
 function openSheet(mode,f,bid){
   const now=Date.now();
-  if(mode==='edit'){if(!f)return;S.sheet={mode,orig:f,both:false,d:{...f,ml:f.kind==='bottle'?f.ml||lastMl(f.baby,f.id):null}}}
-  else{const id=bid||(babyList()[0]||{}).id||'a',st=Math.floor((now-25*MIN)/(5*MIN))*5*MIN;const sg=suggest(id);S.sheet={mode,orig:null,both:false,d:{id:nid(),baby:id,start:st,end:st+20*MIN,...sg,ml:sg.kind==='bottle'?lastMl(id):null,note:'',tandem:null}}}
+  if(mode==='edit'){if(!f)return;S.sheet={mode,orig:f,both:false,d:{...f,ml:f.kind==='bottle'?f.ml||ML0:null}}}
+  else{const id=bid||(babyList()[0]||{}).id||'a',st=Math.floor((now-25*MIN)/(5*MIN))*5*MIN;const sg=suggest(id);S.sheet={mode,orig:null,both:false,d:{id:nid(),baby:id,start:st,end:st+20*MIN,...sg,ml:sg.kind==='bottle'?ML0:null,note:'',tandem:null}}}
   paintSheet();
   const sh=$('#sheet');sh.hidden=false;
   const h=sh.querySelector('h2');h&&h.focus&&h.focus();
@@ -1358,7 +1357,7 @@ function paintSheet(){
     '<div class="fld"><span class="gl">Baby</span><div class="row">'+bs.map(b=>'<button class="chip" style="'+cv(b.color)+'" data-a="sb" data-v="'+b.id+'" aria-pressed="'+(!sh.both&&d.baby===b.id)+'"><span class="dot"></span>'+esc(b.name)+'</button>').join('')+(sh.mode==='add'&&bs.length===2?seg('sb','both','Both together',sh.both):'')+'</div></div>'+
     '<div class="fld"><span class="gl">Type</span><div class="row">'+seg('sk','breast','Breast',d.kind==='breast')+seg('sk','bottle','Bottle',d.kind==='bottle')+'</div><div class="row">'+
       (d.kind==='breast'?['L','R','B'].map(v=>seg('ss',v,SIDE[v],d.side===v)).join(''):seg('sm','bm','Breast milk',d.milk==='bm')+seg('sm','formula','Formula',d.milk==='formula'))+'</div></div>'+
-    (d.kind==='bottle'?(m=>'<div class="fld"><span class="gl" id="shMl">Amount</span>'+stepper('shMl','shMlv',m+' ml','','sml','',1,'10 ml less','10 ml more',mlStep(m,-1)>=MLLO,mlStep(m,1)<=MLHI)+'</div>')(d.ml||lastMl(d.baby,d.id)):'')+
+    (d.kind==='bottle'?(m=>'<div class="fld"><span class="gl" id="shMl">Amount</span>'+stepper('shMl','shMlv',m+' ml','','sml','',1,'10 ml less','10 ml more',mlStep(m,-1)>=MLLO,mlStep(m,1)<=MLHI)+'</div>')(d.ml||ML0):'')+
     '<label class="fld"><span class="gl">Started</span><input type="datetime-local" id="shS" value="'+(isFinite(d.start)?toIn(d.start):'')+'"></label>'+
     (d.end==null?'<div class="fld"><span class="gl">Ended</span><div class="row"><span>Still feeding</span><button class="chip sm" data-a="send">Set an end time</button></div></div>':
       '<div class="fld"><span class="gl" id="shLen">How long</span>'+stepper('shLen','shL',lenTxt(d),'','sadj','',5,'5 minutes shorter','5 minutes longer',true,true)+
@@ -1371,11 +1370,11 @@ function paintSheet(){
 }
 function sheetAct(a,v){
   const sh=S.sheet;if(!sh)return;readSheet();const d=sh.d;
-  if(a==='sb'){if(v==='both')sh.both=!sh.both;else{sh.both=false;if(d.baby!==v&&sh.mode==='add'){d.baby=v;const sg=suggest(v);d.kind=sg.kind;d.side=sg.side;d.milk=sg.milk;d.ml=sg.kind==='bottle'?lastMl(v):null}else d.baby=v}}
-  else if(a==='sk'){if(d.kind!==v){const sg=suggest(d.baby);d.kind=v;d.side=v==='breast'&&sg.kind==='breast'?sg.side:null;d.milk=v==='bottle'?(sg.kind==='bottle'&&sg.milk?sg.milk:'bm'):null;d.ml=v==='bottle'?lastMl(d.baby,d.id):null}}
+  if(a==='sb'){if(v==='both')sh.both=!sh.both;else{sh.both=false;if(d.baby!==v&&sh.mode==='add'){d.baby=v;const sg=suggest(v);d.kind=sg.kind;d.side=sg.side;d.milk=sg.milk;d.ml=sg.kind==='bottle'?ML0:null}else d.baby=v}}
+  else if(a==='sk'){if(d.kind!==v){const sg=suggest(d.baby);d.kind=v;d.side=v==='breast'&&sg.kind==='breast'?sg.side:null;d.milk=v==='bottle'?(sg.kind==='bottle'&&sg.milk?sg.milk:'bm'):null;d.ml=v==='bottle'?ML0:null}}
   else if(a==='ss')d.side=d.side===v?null:v;
   else if(a==='sm')d.milk=v;
-  else if(a==='sml'){const m=mlStep(d.ml||lastMl(d.baby,d.id),v);if(m>=MLLO&&m<=MLHI)d.ml=m}
+  else if(a==='sml'){const m=mlStep(d.ml||ML0,v);if(m>=MLLO&&m<=MLHI)d.ml=m}
   else if(a==='send')d.end=Math.min(Date.now(),d.start+20*MIN);
   else if(a==='sopen')d.end=null;
   else if(a==='sdur'&&isFinite(d.start))setDur(d,v*MIN);
@@ -1390,7 +1389,7 @@ function sheetSave(){
   if(!isFinite(d.start))return err('Pick a start time.');
   if(d.start>now+MIN)return err('The start time is in the future.');
   if(d.end!=null){if(!isFinite(d.end))return err('Pick an end time.');if(d.end<d.start)return err('The end is before the start.');if(d.end-d.start>4*HOUR)return err('That’s over 4 hours. Check the times.')}
-  const f={...d,side:d.kind==='breast'?d.side:null,milk:d.kind==='bottle'?d.milk:null,ml:d.kind==='bottle'?d.ml||lastMl(d.baby,d.id):null};
+  const f={...d,side:d.kind==='breast'?d.side:null,milk:d.kind==='bottle'?d.milk:null,ml:d.kind==='bottle'?d.ml||ML0:null};
   if(sh.mode==='add'){
     if(sh.both){const tid=nid(),list=babyList().map(b=>({...f,id:nid(),baby:b.id,tandem:tid}));list.forEach(putF);setUndo('Added feeds for both at '+clock(f.start),()=>list.forEach(delF))}
     else{putF(f);setUndo('Added '+bname(f.baby)+' at '+clock(f.start),()=>delF(f))}
