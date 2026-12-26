@@ -8,8 +8,10 @@ This repo is public. Never commit personal details (names, dates of birth, famil
 
 - **Never use em dashes**, in UI copy, notifications, commit messages or replies. Use a comma, a full stop or a new sentence.
 - Copy is short, calm and plain English. Nothing to read at 3am that isn't needed.
-- Every change must work on a phone (375px wide, touch) and on an iPad or desktop, in day and night mode. Check both.
+- Every change must work on a phone (375px wide, touch) and on an iPad or desktop. Check both.
+- The app is light only: no dark or night mode, even on a phone set to dark. The parents asked for that, so don't add one back.
 - On a 375 × 812 phone, while one twin feeds, the other twin's card stays in view, and Save stays in reach in every sheet. `tests/layout.cjs` measures this; keep it passing rather than loosening it.
+- Feeding together is the usual way: when neither twin is feeding, Start both is the first and biggest button on Now, and each card's own Start is the smaller one, for feeding one twin alone.
 - Keep it simple. One obvious control beats settings and options.
 - Never print secrets. Never commit `.env*` files or `.setup-state.json`.
 - Commit messages say what changed for the parents, in one line.
@@ -21,7 +23,7 @@ This repo is public. Never commit personal details (names, dates of birth, famil
 - Passkeys go through `/api/passkey` and `@simplewebauthn/server`. The phone fetches the passkey options before the tap (`pkPrefetch`), because Safari only opens the passkey prompt straight from a tap. Keep `navigator.credentials` calls first in the click handler.
 - Phones sync every 10 seconds, and a sync redraws the view when something in it changed (`renderView` compares the new HTML with the last). Anything a parent is typing must survive a redraw: save it as they type, or leave a form alone while it is showing (see the naming screen in `renderView`).
 - The look is glass, as in VM OS: frosted panels (`--glass`, `backdrop-filter`) over a glow in the twins' colours. Keep the fallbacks for phones without blur and for reduced transparency or more contrast. On phones the tabs float at the bottom.
-- Charts follow the dataviz rules: lines 2px, markers with a ring, names at the line ends, a table with the same numbers, and in dark mode the lighter colour of each pair in `COLORS`. Never colour alone: the first twin has circles, the second squares.
+- Charts follow the dataviz rules: lines 2px, markers with a ring, names at the line ends, and a table with the same numbers. Never colour alone: the first twin has circles, the second squares.
 
 ## Before pushing
 

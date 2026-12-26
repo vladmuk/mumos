@@ -1,7 +1,7 @@
 // How the screens fit, on a 375px phone, a Pixel (412px) and an iPad, against the local server with a fixed family key:
-// both twins in view while one feeds, one card in view when they feed together, Save and Looks right always in reach
+// Start both first and biggest with both cards under it, both twins in view while one feeds, one card in view when they feed together, Save and Looks right always in reach
 // in a sheet, a top bar that never runs into itself,
-// the naming screen without tabs, the Summary as one table, and night colours that stay visible.
+// the naming screen without tabs, the Summary as one table, and a page that stays light.
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://127.0.0.1:8797';
 const KEY = 'fk0123456789abcdef0123456789abcdef012345';
@@ -19,6 +19,12 @@ const benBox = pg => pg.evaluate(() => {
   const r = e => { const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom) }; };
   const card = document.querySelector('[data-p="b"]').closest('.card'), dial = card.querySelector('.dial');
   return { card: r(card), dial: dial ? r(dial) : null, tabs: Math.round(document.querySelector('nav.tabs').getBoundingClientRect().top) };
+});
+// Start both, each card and its own Start, and the floating tabs.
+const starts = pg => pg.evaluate(() => {
+  const r = e => { const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), h: Math.round(b.height) }; };
+  const both = document.querySelector('[data-a="both"]');
+  return { both: both && { ...r(both), text: both.innerText.replace(/\s+/g, ' ').trim() }, cards: [...document.querySelectorAll('.cards > .card')].map(c => ({ ...r(c), start: r(c.querySelector('[data-a="start"]')) })), tabs: Math.round(document.querySelector('nav.tabs').getBoundingClientRect().top) };
 });
 // The top bar's items in order: none may overlap the next, overflow its own box or leave the screen.
 const barCheck = pg => pg.evaluate(() => {
@@ -43,15 +49,31 @@ const barCheck = pg => pg.evaluate(() => {
   };
   const open = async (pg, hash = '') => { await pg.goto(BASE + '/?join=' + KEY + hash); await pg.evaluate(() => document.fonts.ready); };
 
-  // 1. before the first feed, each card is the baby's name and a big Start button, nothing more
+  // 1. before the first feed: Start both first and biggest, then each card is the baby's name and a Start for that twin alone
   const P = (await mk({ width: 375, height: 812 }, 'phone', PHONE)).page;
   await open(P);
   await P.waitForSelector('.card [data-a="start"][data-b="b"]');
   const empty = await P.$$eval('.card', cs => cs.map(c => ({ dial: !!c.querySelector('.dial'), text: c.innerText.replace(/\s+/g, ' ').trim() })));
-  ok(empty.length === 2 && empty.every(c => !c.dial && /^(Ana|Ben) No feeds yet Start feed$/.test(c.text)), 'before any feed, each card is a name and a Start button: ' + JSON.stringify(empty));
+  ok(empty.length === 2 && empty.every(c => !c.dial && /^(Ana|Ben) No feeds yet Start \1 only$/.test(c.text)), 'before any feed, each card is a name and a Start for that twin alone: ' + JSON.stringify(empty));
+  let st = await starts(P);
+  ok(st.both && st.both.text === 'Start both Ana left, Ben right' && st.both.bottom <= st.cards[0].top && st.cards.every(c => c.start.h < st.both.h), 'Start both comes first, bigger than each twin’s own Start, with the sides it will use: ' + JSON.stringify(st));
   ok(await P.isVisible('.todo') && await P.evaluate(() => document.querySelector('.cards').compareDocumentPosition(document.querySelector('.todo')) === Node.DOCUMENT_POSITION_FOLLOWING), 'setting up comes after the twins’ cards');
 
-  // 2. Ana feeding, Ben due: Ben's card stays in view above the tabs while Ana's is open
+  // 1b. fed together a while ago: Start both first, and both cards, rings and all, in view under it
+  const t0 = Date.now();
+  for (const [id, baby, side] of [['l1a', 'a', 'R'], ['l1b', 'b', 'L']]) await rpc('tf_put_feed', { p: { id, baby, start: t0 - 100 * 60000, end: t0 - 75 * 60000, kind: 'breast', side, tandem: 'l1' } });
+  for (const [vp, name] of [[{ width: 375, height: 812 }, '375 phone'], [{ width: 412, height: 915 }, 'Pixel']]) {
+    const { ctx, page: pg } = await mk(vp, name, PHONE);
+    await open(pg);
+    await pg.waitForSelector('.card .dial');
+    st = await starts(pg);
+    ok(st.both && st.both.text === 'Start both Ana left, Ben right' && st.both.bottom <= st.cards[0].top && st.cards.every(c => c.start.h < st.both.h), name + ': after a feed together, Start both is still first and biggest: ' + JSON.stringify(st));
+    ok(st.cards.length === 2 && st.cards.every(c => c.top >= 0 && c.bottom <= st.tabs), name + ': and both twins’ cards are in view under it: ' + JSON.stringify(st));
+    await ctx.close();
+  }
+  for (const id of ['l1a', 'l1b']) await rpc('tf_del_feed', { p_id: id });
+
+  // 2. Ana feeding, Ben due: Ben's card stays in view above the tabs while Ana's is open, and his Start is the big one again
   const t = Date.now();
   await rpc('tf_put_feed', { p: { id: 'lb1', baby: 'b', start: t - 195 * 60000, end: t - 165 * 60000, kind: 'breast', side: 'R' } });
   await rpc('tf_put_feed', { p: { id: 'la1', baby: 'a', start: t - 18 * 60000, end: null, kind: 'breast', side: 'L' } });
@@ -61,6 +83,10 @@ const barCheck = pg => pg.evaluate(() => {
     await pg.waitForSelector('.card [data-a="stop"]');
     let r = await benBox(pg);
     ok(r.card.top >= 0 && r.card.bottom <= r.tabs, name + ': while Ana feeds, all of Ben’s card is in view above the tabs: ' + JSON.stringify(r));
+    if (name === '375 phone') {
+      const solo = await pg.evaluate(() => ({ both: !!document.querySelector('[data-a="both"]'), ben: document.querySelector('.card [data-a="start"][data-b="b"]').className, text: document.querySelector('.card [data-a="start"][data-b="b"]').innerText.replace(/\s+/g, ' ') }));
+      ok(!solo.both && solo.ben === 'go' && /^Start feed/.test(solo.text), 'with Ana feeding there is no Start both, and Ben’s own Start is the big one: ' + JSON.stringify(solo));
+    }
     // a bottle adds the row of amounts
     await pg.tap('[data-a="type"][data-k="bottle"][data-v="bm"]');
     await pg.waitForSelector('.card .mls');
@@ -121,12 +147,15 @@ const barCheck = pg => pg.evaluate(() => {
   });
   ok(ip.side && ip.wraps && Math.abs(ip.label - ip.chip) <= 1, 'iPad: cards side by side, notes wrap, “Note” lines up with the first row: ' + JSON.stringify(ip));
 
-  // 7. by night each baby's dot uses the lighter colour of its pair
-  const N = (await mk({ width: 820, height: 1180 }, 'dark', { colorScheme: 'dark' })).page;
+  // 7. light only: a phone set to dark mode still gets the light page, each twin's own colour, and no night mode
+  const N = (await mk({ width: 820, height: 1180 }, 'dark phone', { colorScheme: 'dark' })).page;
   await open(N);
   await N.waitForSelector('[data-p="a"]');
-  const dot = await N.$eval('[data-p="a"]', p => getComputedStyle(p.closest('.card').querySelector('.dot')).backgroundColor);
-  ok(dot === 'rgb(139, 134, 254)', 'dark mode: Ana’s dot is the light violet: ' + dot);
+  const lt = await N.evaluate(() => ({ bg: getComputedStyle(document.body).backgroundColor, dot: getComputedStyle(document.querySelector('[data-p="a"]').closest('.card').querySelector('.dot')).backgroundColor, moon: !!document.querySelector('[data-a="night"]') }));
+  ok(lt.bg === 'rgb(246, 242, 236)' && lt.dot === 'rgb(91, 71, 214)' && !lt.moon, 'a phone in dark mode gets the light page, Ana’s own violet and no night button: ' + JSON.stringify(lt));
+  await open(N, '#options');
+  await N.waitForSelector('[data-a="chime"]');
+  ok(!/Night mode/.test(await N.textContent('main')), 'and Settings has no night mode');
 
   // 8. the top bar on a narrow phone, offline with a change waiting and Undo showing: nothing runs into anything
   const { ctx: nc, page: T } = await mk({ width: 360, height: 780 }, 'narrow phone', PHONE);

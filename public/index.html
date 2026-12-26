@@ -6,6 +6,7 @@
 <title>Twin feeds</title>
 <meta name="description" content="A feeding tracker for newborn twins: big start and stop buttons, next-feed countdowns and reminders, a 24-hour timeline, daily summaries and a shared log for both parents.">
 <meta name="theme-color" content="#f6f2ec">
+<meta name="color-scheme" content="only light">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,15 +25,12 @@ var l=document.createElement('link');l.rel='manifest';l.id='mf';l.href='/api/man
    IDEA    the twins' cot cards: one card per baby, each carrying its own feed dial
    PICTURE a three-hour dial per baby that fills from the start of the last feed to the next one due
    GLASS   as in VM OS: frosted panels over a soft glow in the twins' own colours, a light top edge, glossy buttons
-   COLOUR  warm paper by day, warm black by night; one colour per baby; amber and coral only for due and overdue
+   COLOUR  warm paper, light only; one colour per baby; amber and coral only for due and overdue
    TYPE    Nunito throughout, rounded and legible; sizes 13 / 16 / 22 / 60
    LAYOUT  sticky glass bar on top; on phones the tabs float at the bottom, in thumb reach; cards side by side from 720px */
 @font-face{font-family:Nunito;font-style:normal;font-weight:200 1000;font-display:swap;src:url(/fonts/nunito-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:Nunito;font-style:normal;font-weight:200 1000;font-display:swap;src:url(/fonts/nunito-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 :root{--bg:#f6f2ec;--card:#fff;--ink:#1f1c19;--ink2:#5f5953;--line:rgba(31,28,25,.1);--chip:rgba(84,62,36,.075);--glass:rgba(255,255,255,.7);--glass2:rgba(255,255,255,.9);--field:rgba(255,255,255,.72);--hl:rgba(255,255,255,.9);--shadow:0 1px 2px rgba(60,40,20,.05),0 12px 32px -16px rgba(60,40,20,.3);--lift:0 16px 36px -14px rgba(40,28,14,.42);--blur:blur(22px) saturate(1.6);--aa:32%;--aw:oklch(.9 .07 70 / .8);--on:#1f1c19;--onInk:#fff;--ring:#2563c9;--due:#8a5300;--dueBg:#fdefcf;--over:#a8401c;--overBg:#fde3d8;--good:#0a8a1f;--t1:#f47230;--t2:#00b894;--t3:#257de0;--grid:#e9e5df;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121110;--card:#1c1a18;--ink:#efebe5;--ink2:#a9a298;--line:rgba(255,248,238,.10);--chip:rgba(255,248,238,.085);--glass:rgba(38,35,31,.56);--glass2:rgba(44,40,36,.9);--field:rgba(255,248,238,.07);--hl:rgba(255,255,255,.08);--shadow:0 1px 2px rgba(0,0,0,.3),0 16px 36px -16px rgba(0,0,0,.7);--lift:0 16px 36px -14px rgba(0,0,0,.75);--aa:24%;--aw:oklch(.36 .06 60 / .55);--on:#efebe5;--onInk:#141210;--ring:#7aa7ff;--due:#f4b543;--dueBg:#3a2a0b;--over:#f39066;--overBg:#3e1f13;--good:#36c24f;--t1:#e76624;--t2:#00a888;--t3:#338ced;--grid:#2c2926;color-scheme:dark}}
-:root[data-theme=dark],:root.night{--bg:#121110;--card:#1c1a18;--ink:#efebe5;--ink2:#a9a298;--line:rgba(255,248,238,.10);--chip:rgba(255,248,238,.085);--glass:rgba(38,35,31,.56);--glass2:rgba(44,40,36,.9);--field:rgba(255,248,238,.07);--hl:rgba(255,255,255,.08);--shadow:0 1px 2px rgba(0,0,0,.3),0 16px 36px -16px rgba(0,0,0,.7);--lift:0 16px 36px -14px rgba(0,0,0,.75);--aa:24%;--aw:oklch(.36 .06 60 / .55);--on:#efebe5;--onInk:#141210;--ring:#7aa7ff;--due:#f4b543;--dueBg:#3a2a0b;--over:#f39066;--overBg:#3e1f13;--good:#36c24f;--t1:#e76624;--t2:#00a888;--t3:#338ced;--grid:#2c2926;color-scheme:dark}
-:root.night{--ink2:#c4bcb1;--on:#756a5e;--onInk:#fff;--glass:rgba(32,29,26,.66);--aa:14%;--aw:oklch(.3 .05 50 / .45)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -44,8 +42,6 @@ button:disabled{opacity:.55;cursor:default}
 h1,h2,h3,p{margin:0}
 h1,h2{line-height:1.1;text-wrap:balance}
 .small{font-size:13px;color:var(--ink2)}
-#dim{position:fixed;inset:0;z-index:100;pointer-events:none;background:#b98f63;mix-blend-mode:multiply;display:none}
-.night #dim{display:block}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(70vmax 56vmax at 0% 0%,color-mix(in oklch,var(--ca,#5b47d6) var(--aa),transparent),transparent 70%),radial-gradient(64vmax 52vmax at 100% 14%,color-mix(in oklch,var(--cb,#1b7f45) var(--aa),transparent),transparent 70%),radial-gradient(84vmax 60vmax at 50% 110%,var(--aw),transparent 72%)}
 body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.05;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .top{position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line)}
@@ -95,7 +91,7 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .card.due{border-color:color-mix(in oklch,var(--due) 45%,transparent)}
 .card.over{border-color:color-mix(in oklch,var(--over) 50%,transparent)}
 .head{display:flex;align-items:center;gap:10px}
-.dot{width:12px;height:12px;border-radius:50%;background:var(--mc,var(--c));flex:none}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
 .name{font-size:22px;font-weight:800;line-height:1.1;overflow-wrap:anywhere}
 .pill{margin-left:auto;white-space:nowrap;font-weight:800;font-size:14px;padding:6px 12px;border-radius:999px;background:var(--chip)}
 .due .pill{background:var(--dueBg);color:var(--due)}
@@ -107,7 +103,7 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .dial{position:relative;width:112px;height:112px;flex:none}
 .dial svg{width:100%;height:100%;transform:rotate(-90deg)}
 .trk{fill:none;stroke:var(--chip);stroke-width:10}
-.arc{fill:none;stroke:var(--mc,var(--c));stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .6s}
+.arc{fill:none;stroke:var(--c);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .6s}
 .due .arc{stroke:var(--due)}.over .arc{stroke:var(--over)}
 .lbl{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:2px}
 .big{font-size:22px;font-weight:800;line-height:1.1;white-space:nowrap}
@@ -115,7 +111,8 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .facts{display:grid;gap:4px;font-size:15px}
 .facts b{font-weight:800}
 .go{width:100%;min-height:68px;border:0;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 52%) var(--c);color:#fff;font-size:21px;font-weight:800;display:grid;place-content:center;line-height:1.15;padding:8px 16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 12px 24px -14px color-mix(in oklch,var(--c) 90%,transparent)}
-.go small{font-size:14px;font-weight:700;opacity:.92}
+/* full white: on the orange the line under a Start needs it to stay readable */
+.go small{font-size:14px;font-weight:700}
 .go:active{transform:scale(.985)}
 .go.neutral{background-color:var(--on);color:var(--onInk);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12px 24px -14px rgba(20,14,8,.6)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -138,7 +135,9 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 @media(max-width:719px){.notes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:-5px -16px -5px -5px;padding:5px 16px 5px 5px}.notes::-webkit-scrollbar{display:none}.notes .chip{flex:none}}
 .lnk{border:0;background:none;padding:0 4px;min-height:36px;color:var(--ink);text-decoration:underline;font-weight:700;font-size:13px}
 .card.duo{grid-column:1/-1}.duo .head .dot+.dot{margin-left:-6px}
-.bothgo{margin-bottom:14px;min-height:64px}
+.bothgo{margin-bottom:14px;min-height:84px;font-size:24px}.bothgo small{font-size:15px}
+/* a twin's own Start, when Start both is the main button: lighter, with the twin's colour as its edge */
+.go.solo{min-height:56px;font-size:18px;background:var(--glass2);color:var(--ink);border:2px solid var(--c);box-shadow:inset 0 1px 0 var(--hl),var(--shadow)}.go.solo small{color:var(--ink2)}.acts2.solo .snz{min-height:56px}
 .done-t{font-size:26px;font-weight:800;min-width:72px;font-variant-numeric:tabular-nums}
 .dt{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
 .mv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.mv .chip{padding:0;justify-content:center}.mv.e>:first-child{grid-column-start:2}
@@ -169,12 +168,7 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:14px;height:14px;border-radius:4px;display:inline-block}
 .ws{--sc:var(--s)}
-:root[data-theme=dark] .ws,:root.night .ws{--sc:var(--sd)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ws{--sc:var(--sd)}}
-/* by night each baby's dot and ring use the lighter colour of the pair, so they stay visible on the dark glass */
-:root[data-theme=dark] :is(.dot,.arc,.tdot),:root.night :is(.dot,.arc,.tdot){--mc:var(--cl)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.dot,.arc,.tdot){--mc:var(--cl)}}
-.tdot{fill:var(--mc,var(--c))}
+.tdot{fill:var(--c)}
 .wk{display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--sc)}
 .wk.c{border-radius:50%}.wk.s{border-radius:2px}
 .wfig{touch-action:pan-y}
@@ -267,13 +261,11 @@ body::before,body::after{display:none}
 </style>
 </head>
 <body class="pre">
-<div id="dim"></div>
 <header class="top">
   <div class="bar">
     <div class="brand"><svg viewBox="0 0 28 20" aria-hidden="true"><circle cx="9" cy="10" r="8" style="fill:var(--ca,#5b47d6)"/><circle cx="19" cy="10" r="8" style="fill:var(--cb,#1b7f45);stroke:var(--bg)" stroke-width="2"/></svg><span>Twin feeds</span></div>
     <button class="sync" id="sync" data-a="syncinfo"><i></i><span class="vh">Connecting…</span></button>
     <button class="undo" id="undoBtn" data-a="undo" hidden>Undo</button>
-    <button class="ib" id="nightBtn" data-a="night" aria-label="Night mode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></button>
     <a class="ib" id="optBtn" href="#options" aria-label="Babies and settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></a>
   </div>
   <nav class="tabs" aria-label="Views">
@@ -289,9 +281,8 @@ body::before,body::after{display:none}
 const D=document,$=s=>D.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const MIN=6e4,HOUR=36e5,DAY=864e5,pad=n=>String(n).padStart(2,'0');
-// Each colour has a lighter twin for chart lines on dark backgrounds (same hue, OKLCH lightness .68).
-const COLORS=[['#5b47d6','Violet','#8b86fe'],['#1b7f45','Green','#53ae71'],['#2563c9','Blue','#5696ff'],['#0f766e','Teal','#52aaa0'],['#c0396e','Rose','#eb6192'],['#c24e14','Orange','#e8713e']];
-const CSET=COLORS.map(c=>c[0]),CDARK=Object.fromEntries(COLORS.map(c=>[c[0],c[2]]));
+const COLORS=[['#5b47d6','Violet'],['#1b7f45','Green'],['#2563c9','Blue'],['#0f766e','Teal'],['#c0396e','Rose'],['#c24e14','Orange']];
+const CSET=COLORS.map(c=>c[0]);
 const NOTES=['sleepy','spit up','fussy','good latch','cluster feed'];
 const ML=[70,75,80,90,100,110];
 const SIDE={L:'Left',R:'Right',B:'Both'};
@@ -367,9 +358,9 @@ const bname=id=>S.babies&&S.babies[id]?S.babies[id].name:'Baby';
 const bcolor=id=>S.babies&&S.babies[id]?S.babies[id].color:CSET[0];
 const weightsOf=id=>[...S.wmap.values()].filter(w=>w.baby===id).sort((p,q)=>p.day<q.day?-1:p.day>q.day?1:0);
 // The first twin is marked with a circle and the second with a square, so the weight chart never relies on colour alone.
-const mark=b=>'<i class="wk ws '+(babyList().findIndex(x=>x.id===b.id)>0?'s':'c')+'" style="--s:'+b.color+';--sd:'+CDARK[b.color]+'" aria-hidden="true"></i>';
-// A baby's colour for dots and rings, with its lighter twin for night.
-const cv=c=>'--c:'+c+';--cl:'+(CDARK[c]||c);
+const mark=b=>'<i class="wk ws '+(babyList().findIndex(x=>x.id===b.id)>0?'s':'c')+'" style="--s:'+b.color+'" aria-hidden="true"></i>';
+// A baby's colour for dots and rings.
+const cv=c=>'--c:'+c;
 function stat(b,now){
   const last=feedsOf(b.id)[0]||null;
   if(!last)return{k:'none'};
@@ -389,6 +380,19 @@ function suggest(id){
   if(last&&last.kind==='bottle')return{kind:'bottle',side:null,milk:last.milk||'bm'};
   const s=lastSide(id);
   return{kind:'breast',side:s==='L'?'R':s==='R'?'L':s==='B'?'B':null,milk:null};
+}
+// Start both: the first twin's suggestion, and for breast the other twin on the other side.
+function bothPlan(bs){
+  const sa=suggest(bs[0].id);let sb=suggest(bs[1].id);
+  if(sa.kind==='breast'){sa.side=sa.side==='R'?'R':'L';sb={kind:'breast',side:sa.side==='L'?'R':'L',milk:null}}
+  return [sa,sb];
+}
+// The same plan in a few words, for under the button: "Ana left, Ben right" or "Bottles · formula".
+function planLabel(bs,[sa,sb]){
+  const n=b=>esc(b.name),side=s=>s.side==='L'?'left':s.side==='R'?'right':s.side==='B'?'both sides':'breast',milk=s=>s.milk==='formula'?'formula':'breast milk';
+  if(sa.kind==='breast')return n(bs[0])+' '+side(sa)+', '+n(bs[1])+' '+side(sb);
+  if(sb.kind==='bottle')return sa.milk===sb.milk?'Bottles · '+milk(sa):n(bs[0])+' '+milk(sa)+', '+n(bs[1])+' '+milk(sb);
+  return n(bs[0])+' bottle, '+n(bs[1])+' '+side(sb);
 }
 const sugLabel=s=>s.kind==='bottle'?(s.milk==='formula'?'Bottle · formula':'Bottle · breast milk'):s.side==='L'?'Left side next':s.side==='R'?'Right side next':s.side==='B'?'Both sides':'';
 const typeKey=f=>f.kind==='bottle'?(f.milk==='formula'?'formula':'bm'):'breast';
@@ -541,8 +545,7 @@ const act={
   both(){
     const bs=babyList();if(bs.length<2||guard('both'))return;
     const now=Date.now();if(bs.some(b=>stat(b,now).k==='feed'))return;
-    const t=Date.now(),tid=nid(),sa=suggest(bs[0].id);let sb=suggest(bs[1].id);
-    if(sa.kind==='breast'){sa.side=sa.side==='R'?'R':'L';sb={kind:'breast',side:sa.side==='L'?'R':'L',milk:null}}
+    const t=Date.now(),tid=nid(),[sa,sb]=bothPlan(bs);
     const fa={id:nid(),baby:bs[0].id,start:t,end:null,...sa,note:'',tandem:tid},fb={id:nid(),baby:bs[1].id,start:t,end:null,...sb,note:'',tandem:tid};
     putF(fa);putF(fb);closeNotes();setUndo('Started both · '+clock(t),()=>{delF(fa);delF(fb)});
   },
@@ -623,23 +626,6 @@ function doneAct(a,v){
   if(a==='dml'&&ML.includes(v)&&fs.every(x=>x.kind==='bottle')){const on=fs.every(x=>x.ml===v);fs.forEach(x=>putF({...x,ml:on?null:v}))}
   paintDone();
   const el=$('#sheet [data-a="'+a+'"][data-v="'+v+'"]');if(el&&!el.disabled)el.focus({preventScroll:true});
-}
-
-/* night mode: auto 8pm–7am, with a one-tap override until the next switch */
-function isNight(){
-  const m=pref('night','auto');if(m==='on')return true;if(m==='off')return false;
-  if(+pref('nightUntil','0')>Date.now())return pref('nightOv','0')==='1';
-  const h=new Date().getHours();return h>=20||h<7;
-}
-function nextSwitch(){const d=new Date(),h=d.getHours(),t=new Date(d);if(h>=7&&h<20)t.setHours(20,0,0,0);else{if(h>=20)t.setDate(t.getDate()+1);t.setHours(7,0,0,0)}return t.getTime()}
-function applyNight(){
-  const on=isNight();D.documentElement.classList.toggle('night',on);$('#nightBtn').setAttribute('aria-pressed',on);
-  const m=D.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(D.documentElement).getPropertyValue('--bg').trim()||'#f6f2ec';
-}
-function toggleNight(){
-  const on=!isNight();
-  if(pref('night','auto')==='auto'){setPref('nightUntil',String(nextSwitch()));setPref('nightOv',on?'1':'0')}else setPref('night',on?'on':'off');
-  applyNight();toast(on?'Night mode on':'Night mode off');
 }
 
 /* gentle chime when a feed comes due (only while the app is open on screen) */
@@ -846,7 +832,8 @@ const msg=(h,p)=>'<div class="msg"><h2>'+esc(h)+'</h2>'+(p?'<p class="small">'+e
 
 function dialP(b,s,now){return s.last?Math.min(1,Math.max(0,(now-s.last.start)/(b.interval*MIN))):0}
 const CIRC=2*Math.PI*46;
-function cardHTML(b,now){
+// solo: Start both is the main button, so this card's Start is the smaller one, for feeding one twin alone.
+function cardHTML(b,now,solo){
   const s=stat(b,now);S.shownK[b.id]=s.k;
   const st='style="'+cv(b.color)+'"';
   const head='<div class="head"><span class="dot"></span><div><div class="name">'+esc(b.name)+'</div>'+(b.born?'<div class="small">'+esc(age(b.born))+'</div>':'')+'</div><span class="pill" data-p="'+b.id+'">'+pillText(s,now)+'</span></div>';
@@ -863,7 +850,7 @@ function cardHTML(b,now){
       opt('kn','Note',NOTES.map(w=>'<button class="chip sm" data-a="note" data-f="'+f.id+'" data-v="'+w+'" aria-pressed="'+notes.includes(w)+'">'+w+'</button>').join('')+'<button class="chip sm" data-a="edit" data-f="'+f.id+'">Edit…</button>',true)+'</div></article>';
   }
   const sg=suggest(b.id),sl=sugLabel(sg),p=dialP(b,s,now),L=s.last;
-  const go='<div class="acts2"><button class="go" data-a="start" data-b="'+b.id+'">Start feed'+(sl?'<small>'+sl+'</small>':'')+'</button>'+(s.k==='due'||s.k==='over'?'<button class="chip snz" data-a="snooze" data-b="'+b.id+'">Snooze<br>15 min</button>':'')+'</div>';
+  const go='<div class="acts2'+(solo?' solo':'')+'"><button class="go'+(solo?' solo':'')+'" data-a="start" data-b="'+b.id+'">'+(solo?'Start '+esc(b.name)+' only':'Start feed')+(sl?'<small>'+sl+'</small>':'')+'</button>'+(s.k==='due'||s.k==='over'?'<button class="chip snz" data-a="snooze" data-b="'+b.id+'">Snooze<br>15 min</button>':'')+'</div>';
   // Before the first feed there is nothing to count: the name, and the button.
   if(!L)return '<article class="card none" '+st+'>'+head+go+'</article>';
   // The side to use next is on the button. The last breast side is worth a line only when a bottle came after it.
@@ -910,8 +897,10 @@ function homeHTML(){
   const tid=two&&ss.every(s=>s.k==='feed')&&ss[0].f.tandem&&ss[0].f.tandem===ss[1].f.tandem?ss[0].f.tandem:'';
   const duo=tid&&!S.split[tid];
   // The twins come first, so both are in view on a phone. Setting up waits underneath.
-  let h=two&&!ss.some(s=>s.k==='feed')?'<button class="go brand bothgo" data-a="both">Start both</button>':'';
-  h+='<div class="cards">'+(duo?duoHTML(bs,ss.map(s=>s.f),now):bs.map(b=>cardHTML(b,now)).join(''))+'</div>';
+  // Feeding together is the usual way, so Start both is the main button, with the sides or bottles it will use.
+  const together=two&&!ss.some(s=>s.k==='feed');
+  let h=together?'<button class="go brand bothgo" data-a="both">Start both<small>'+planLabel(bs,bothPlan(bs))+'</small></button>':'';
+  h+='<div class="cards">'+(duo?duoHTML(bs,ss.map(s=>s.f),now):bs.map(b=>cardHTML(b,now,together)).join(''))+'</div>';
   if(two&&!duo&&ss.every(s=>s.k==='feed'))h+='<button class="both" data-a="stopBoth">Stop both</button>'+(tid?'<p class="foot"><button class="lnk" data-a="unsplit" data-f="'+tid+'">Show as one</button></p>':'');
   return h+'<p class="foot"><button class="chip" data-a="add">Forgot one? Add a past feed</button></p>'+todoHTML();
 }
@@ -1062,7 +1051,7 @@ function drawW(){
   for(const s of ser){
     if(!s.pts.length)continue;
     const P=s.pts.map(p=>[x(p.t),y(p.g)]);
-    g+='<g class="ws" style="--s:'+s.b.color+';--sd:'+CDARK[s.b.color]+'">'+(P.length>1?'<path class="wln" d="M'+P.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L')+'"/>':'')+
+    g+='<g class="ws" style="--s:'+s.b.color+'">'+(P.length>1?'<path class="wln" d="M'+P.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L')+'"/>':'')+
       P.map(([X,Y])=>s.i?'<rect class="wpt" x="'+(X-4.5).toFixed(1)+'" y="'+(Y-4.5).toFixed(1)+'" width="9" height="9" rx="1.5"/>':'<circle class="wpt" cx="'+X.toFixed(1)+'" cy="'+Y.toFixed(1)+'" r="4.5"/>').join('')+'</g>';
     const e=P[P.length-1];ends.push({x:e[0],y:e[1],n:names[s.i]});
   }
@@ -1143,7 +1132,7 @@ function pushHTML(){
   return lead;
 }
 function optionsHTML(){
-  const bs=babyList(),nm=pref('night','auto'),ch=pref('chime','0')==='1';
+  const bs=babyList(),ch=pref('chime','0')==='1';
   const csvBtns='<button class="chip" data-a="csv">Download CSV</button>'+(canShareFiles()?'<button class="chip" data-a="sharecsv">Share CSV</button>':'')+'<button class="chip" data-a="copycsv">Copy as CSV</button>';
   return '<div class="stack">'+bs.map(b=>'<section class="panel" style="'+cv(b.color)+'"><div class="head"><span class="dot"></span><h2>'+esc(b.name)+'</h2></div>'+
     '<label class="fld"><span class="gl">Name</span><input type="text" data-in="name" data-b="'+b.id+'" value="'+esc(b.name)+'" maxlength="40" autocomplete="off"></label>'+
@@ -1155,7 +1144,6 @@ function optionsHTML(){
     signinHTML()+
     (S.inst?'<section class="panel"><h2>Install</h2><p class="small">Put Twin feeds on the home screen so it opens in one tap, full screen.</p><div class="row"><button class="chip" data-a="install">Install the app</button></div></section>':
       IOS&&!STANDALONE?'<section class="panel"><h2>Add to Home Screen</h2><p class="small">Tap the Share button, then Add to Home Screen. Twin feeds then opens in one tap, full screen, and can send reminders.</p></section>':'')+
-    '<section class="panel"><h2>Night mode</h2><p class="small">Warm, dim colours for night feeds. Auto turns it on from 8pm to 7am. The moon button at the top switches it on or off until the next change.</p><div class="row">'+[['auto','Auto'],['on','Always'],['off','Never']].map(([k,l])=>'<button class="chip" data-a="nmode" data-v="'+k+'" aria-pressed="'+(nm===k)+'">'+l+'</button>').join('')+'</div></section>'+
     '<section class="panel"><h2>Chime when a feed is due</h2><p class="small">A soft chime on this phone when a feed comes due while Twin feeds is open on screen. Reminders above work with the phone locked.</p><div class="row"><button class="chip" data-a="chime" aria-pressed="'+ch+'">'+(ch?'Chime is on':'Chime is off')+'</button></div></section>'+
     '<section class="panel"><h2>Export</h2><p class="small">Every feed and weight as a spreadsheet file, for the midwife or health visitor.</p><div class="row">'+csvBtns+'</div></section>'+
     '<section class="panel"><h2>Delete the feed log</h2><p class="small">Removes every feed, every weight and both babies from every phone, for good. Download the CSV first if you want a copy.</p><div class="row"><button class="chip danger" data-a="delfam">Delete the feed log</button></div></section></div>';
@@ -1360,7 +1348,7 @@ function tick(){
   }
   if(ready&&S.view==='history')for(const el of D.querySelectorAll('[data-ld]')){const f=byId(el.dataset.ld);if(f&&f.end==null)el.textContent=dur(now-f.start)}
   if(Math.floor(now/MIN)!==lastMin){lastMin=Math.floor(now/MIN);
-    applyNight();paintTop();
+    paintTop();
     for(const [k,t] of S.touched)if(now-t>5*MIN)S.touched.delete(k);
     if(ready&&S.view==='timeline')drawTL();
     if(ready&&S.view==='summary'&&!editing())renderView();
@@ -1415,7 +1403,6 @@ async function loadConfig(){
   }catch(e){}
 }
 async function boot(){
-  applyNight();
   const j=new URLSearchParams(location.search).get('join'),jok=!!j&&KEY_RE.test(j);
   // After signing out, a Home Screen app still opens with its family link: offer it, but don't use it.
   if(jok&&j!==pref('out',''))useKey(j);
@@ -1484,7 +1471,6 @@ D.addEventListener('click',e=>{
     case 'earlier':act.earlier(f);break;
     case 'snooze':act.snooze(b);break;
     case 'undo':doUndo();break;
-    case 'night':toggleNight();break;
     case 'add':openSheet('add',null,b);break;
     case 'edit':if(t.closest('#toast')){S.toast=null;paintTop()}openSheet('edit',byId(f));break;
     case 'close':closeSheet();break;
@@ -1504,7 +1490,6 @@ D.addEventListener('click',e=>{
     case 'older':S.histAll=true;renderView();break;
     case 'ivl':act.ivl(b,+v);break;
     case 'color':act.color(b,v);break;
-    case 'nmode':setPref('night',v);setPref('nightUntil','0');applyNight();renderView();break;
     case 'chime':{const on=pref('chime','0')!=='1';setPref('chime',on?'1':'0');if(on){unlockAudio();chime()}renderView();break}
     case 'csv':downloadCsv();break;
     case 'sharecsv':shareCsv();break;

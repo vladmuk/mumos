@@ -183,12 +183,12 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   await C.goto(BASE + '/#summary');
   ok(await until(async () => (await C.$$('.wt tbody tr')).length === 2), 'an updated phone shows weights added before it updated');
 
-  // 7. dark mode: chart lines in the lighter version of each colour
-  const Dk = (await mk({ width: 820, height: 1180 }, 'dark', { colorScheme: 'dark' })).page;
+  // 7. light only: on a phone set to dark mode the chart keeps each twin's own colour
+  const Dk = (await mk({ width: 820, height: 1180 }, 'dark phone', { colorScheme: 'dark' })).page;
   await Dk.goto(BASE + '/?join=' + KEY + '#summary');
   await Dk.waitForSelector('#wfig svg .wln');
   const stroke = await Dk.$eval('#wfig .wln', e => getComputedStyle(e).stroke);
-  ok(stroke === 'rgb(139, 134, 254)', 'dark mode draws Ana’s line in light violet: ' + stroke);
+  ok(stroke === 'rgb(91, 71, 214)', 'on a phone in dark mode, Ana’s line keeps her violet: ' + stroke);
 
   // 7b. a feed's length always matches its times as shown: 12:36:40 to 13:02:10 reads 26m, not 25m
   const ls = Math.floor((Date.now() - 3 * 3600000) / 60000) * 60000 + 40000;

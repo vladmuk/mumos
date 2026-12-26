@@ -232,9 +232,7 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
 
   await A.page.goto(BASE + '/?join=' + key + '#home');
   await A.page.waitForSelector('.card');
-  await A.page.screenshot({ path: OUT + '/5-home-A-night.png', fullPage: true });
-  await A.page.click('[data-a="night"]');
-  await A.page.screenshot({ path: OUT + '/6-home-A-day.png', fullPage: true });
+  await A.page.screenshot({ path: OUT + '/5-home-A.png', fullPage: true });
   await B.page.goto(BASE + '/?join=' + key + '#timeline');
   await B.page.waitForSelector('#tl svg rect');
   await B.page.screenshot({ path: OUT + '/7-timeline-B.png', fullPage: true });

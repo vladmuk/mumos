@@ -2,17 +2,17 @@
 
 A feeding tracker for newborn twins, made for two tired parents and one free hand.
 
-- A big **Start feed** button per baby, with a live timer, Stop, side or bottle type, quick notes and "−5 min" for a feed that started earlier
+- **Start both** comes first and biggest, since twins mostly feed together. It shows the sides or bottles it will use, then gives one card with one timer and one Stop, each choice made once for both. "Different for each twin?" splits it into two cards
+- A smaller **Start** on each twin's card for feeding one on their own, with a live timer, Stop, side or bottle type, quick notes and "−5 min" for a feed that started earlier. When one twin is already feeding, the other's Start is the big one
 - **Bottle amounts** in one tap: 70, 75, 80, 90, 100 or 110 ml
 - **A quick check after Stop:** move the start or end by 5, 10 or 30 min, or pick the amount, then Looks right
 - **Change how long a feed took** later: tap Change on the message, or next to the last feed on the card, then −5 or +5 min, or 5 to 45 min
 - **Weights** for each baby, about once a week, in Summary: the latest, the change since last time, a chart and a table
-- **Start both** for tandem feeds: one card with one timer and one Stop, opposite sides, and each choice made once for both. "Different for each twin?" splits it into two cards
 - A dial per baby counting to the next feed, measured from the **start** of the last feed (default 3 h, 2–4 h per baby)
 - **Reminders on both phones** when a feed is due and again at 30 minutes overdue, even with the phone locked, with **Snooze 15 min**
 - A 24-hour timeline, a daily summary with the twins side by side (feeds, feeding time, longest and average gap, milk from bottles), and history by day with edit and delete
-- Undo for the last action, dim night mode (automatic 8pm–7am), CSV export (feeds, amounts and weights)
-- A frosted-glass look over a soft glow in the twins' colours. On phones the tabs sit at the bottom, in thumb reach.
+- Undo for the last action, and a CSV export (feeds, amounts and weights)
+- A frosted-glass look over a soft glow in the twins' colours, light only, the same on every phone. On phones the tabs sit at the bottom, in thumb reach.
 - **Anyone can start a feed log** in one tap: no email, no password. Each family's log is its own.
 - **Coming back** on a new or reset phone takes a **passkey** (Face ID, a fingerprint or the screen lock) or the family link. Sign out and delete are in Settings.
 - Works offline and syncs when back online.

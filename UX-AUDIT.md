@@ -2,6 +2,12 @@
 
 A review of every screen for how it looks and how it works at 3am, and of the product as a whole: what it does for two parents of newborn twins, and what is missing. It covers the code on the `claude/ux-audit` branch. The changes below are made and tested. The product ideas at the end are for you to decide.
 
+## Since the review
+
+- **Start both is the main button on Now,** first and biggest, with the sides or bottles it will use underneath, for example "Ana left, Ben right". Each twin's own Start is smaller, outlined in that twin's colour, for feeding one on their own. When one twin is already feeding, the other keeps the big Start. Both cards still fit above the tabs on a 375px phone.
+- **No dark or night mode.** You said it isn't needed, so the app is light only, even on a phone set to dark. Mentions of night below describe the app as it was reviewed.
+- The line under each Start is now full white, so it stays readable on every twin colour, orange included.
+
 ## How it was checked
 
 - Every screen and state, 15 in all: welcome, naming the twins, before the first feed, one twin feeding, both feeding, the message after Stop, editing a feed, adding a past feed, Timeline, History, Summary, adding weights, Settings and offline.
