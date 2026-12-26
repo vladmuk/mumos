@@ -140,7 +140,7 @@ const barCheck = pg => pg.evaluate(() => {
   const heads = await P.$$eval('.cmp thead th', els => els.map(e => e.textContent.trim()));
   const rows = await P.$$eval('.cmp tbody tr', els => els.map(e => [...e.children].map(c => c.textContent.trim())));
   ok(heads.join(',') === 'Ana,Ben', 'Health has a column for each twin: ' + heads.join(','));
-  ok(['Fed together', 'Feeding time', 'Longest gap', 'Average gap'].every(k => rows.some(r => r[0] === k && r.length === 3)), 'with a row each for feeding together, feeding time and gaps: ' + JSON.stringify(rows.map(r => r[0])));
+  ok(['Fed together', 'Feeding time', 'Longest gap', 'Longest at night', 'Average gap'].every(k => rows.some(r => r[0] === k && r.length === 3)), 'with a row each for feeding together, feeding time, gaps and the longest at night: ' + JSON.stringify(rows.map(r => r[0])));
   ok(await P.$$eval('.tiles:not(.two), .panel[style*="--c"]', els => els.length) === 0, 'and no panel of tiles per twin to scroll between');
   await P.focus('[data-a="hper"][data-v="week"]');
   await P.keyboard.press('Enter');

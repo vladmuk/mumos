@@ -227,7 +227,12 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .chg.up::before,.chg.dn::before{content:"";border:4.5px solid transparent;border-bottom:6px solid currentColor;margin-top:-5px}
 .chg.dn::before{border-bottom:0;border-top:6px solid currentColor;margin:4px 0 0}
 .wv small{display:block;font-size:12px;font-weight:700;color:var(--ink2);margin-top:-2px}
-.tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* the weights: one card under the other on a phone, so each line fits; side by side from 600px */
+.tiles.two{grid-template-columns:minmax(0,1fr)}
+@media(min-width:600px){.tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.wtop{display:flex;align-items:baseline;justify-content:space-between;gap:2px 10px;flex-wrap:wrap;min-width:0}.wtop .small{white-space:nowrap}
+.wmid{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.chgd{font-weight:700;color:var(--ink2)}
 /* Health: one table with a column per twin, so the two are compared side by side */
 .cmp{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;table-layout:fixed}
 .cmp thead td{width:42%}
@@ -236,6 +241,7 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .cmp thead th span{display:inline-block;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 .cmp tbody th{padding-left:0;text-align:left;font-weight:700;color:var(--ink2);white-space:normal}
 .cmp td{font-size:18px;font-weight:800}
+.cmp td small{display:block;margin-top:2px;font-size:12px;font-weight:700;color:var(--ink2);white-space:normal}
 .addb{flex:none;padding:0 14px 0 10px;gap:4px}.addb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .dh{display:flex;align-items:baseline;gap:8px;margin:20px 4px 8px;font-size:16px;font-weight:800}
 .hl{list-style:none;margin:0;padding:0;border-radius:20px;overflow:hidden}
@@ -996,6 +1002,18 @@ function sumOf(id,from,to){
   const total=list.reduce((a,f)=>a+flen(f,now),0),bot=list.filter(f=>f.kind==='bottle'),withMl=bot.filter(f=>f.ml);
   return{list,n:list.length,total,longest:gaps.length?Math.max(...gaps):null,avg:gaps.length?gaps.reduce((a,b)=>a+b,0)/gaps.length:null,breast:list.filter(f=>f.kind==='breast').length,bm:list.filter(f=>typeKey(f)==='bm').length,formula:list.filter(f=>typeKey(f)==='formula').length,ml:withMl.reduce((a,f)=>a+f.ml,0),mlN:withMl.length,noMl:bot.length-withMl.length};
 }
+// The longest stretch at night: two feeds in a row whose middle falls between 7pm and 7am, on the night before
+// each day, so Today has last night. A gap longer than a whole night is a gap in the log, not a stretch, so it is left out.
+function nightOf(id,from,to){
+  const all=feedsOf(id).slice().reverse(),lo=from-5*HOUR,hi=to-17*HOUR;let best=null;
+  for(let i=1;i<all.length;i++){
+    const a=fm(all[i-1].start),b=fm(all[i].start),m=(a+b)/2,h=new Date(m).getHours(),g=b-a;
+    if(m>=lo&&m<hi&&(h>=19||h<7)&&g<=12*HOUR&&(!best||g>best.g))best={a,b,g,m};
+  }
+  return best;
+}
+// which night it was: the evening it started on
+const nightName=m=>{const e=day0(m-7*HOUR);return e===addDays(day0(Date.now()),-1)?'Last night':fWd.format(e)+' night'};
 const PLUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const PERIODS=[['today','Today'],['yesterday','Yesterday'],['week','This week']];
 const KINDS=[['breast','breast'],['bm','breast milk'],['formula','formula']];
@@ -1026,6 +1044,7 @@ function healthHTML(){
   const sums=bs.map(b=>sumOf(b.id,from,to)),anyMl=sums.some(s=>s.mlN);
   // Fed together: the twin's feeds that started within 20 minutes of one of the other twin's.
   if(two)sums.forEach((s,i)=>{const o=feedsOf(bs[1-i].id);s.tog=s.list.filter(f=>o.some(g=>Math.abs(g.start-f.start)<=20*MIN)).length});
+  sums.forEach((s,i)=>{s.night=nightOf(bs[i].id,from,to)});
   const seg='<div class="seg" role="group" aria-label="Period">'+PERIODS.map(([k,l])=>'<button data-a="hper" data-v="'+k+'" aria-pressed="'+(S.hp===k)+'">'+l+'</button>').join('')+'</div>';
   const row=(k,f)=>'<tr><th scope="row">'+k+'</th>'+sums.map(s=>'<td>'+f(s)+'</td>').join('')+'</tr>';
   const noMl=anyMl?bs.map((b,i)=>{const n=sums[i].noMl;return n?esc(b.name)+': '+(n===1?'1 bottle':n+' bottles')+' without an amount, left out of bottle milk.':''}).filter(Boolean).join(' '):'';
@@ -1033,9 +1052,9 @@ function healthHTML(){
     '<div class="twins">'+bs.map((b,i)=>feedTile(b,sums[i],wk,from,span)).join('')+'</div>'+
     '<table class="cmp"><caption class="vh">'+esc(PERIODS.find(p=>p[0]===S.hp)[1])+'</caption><thead><tr><td></td>'+bs.map(b=>'<th scope="col">'+mark(b)+'<span>'+esc(b.name)+'</span></th>').join('')+'</tr></thead><tbody>'+
     (two?row('Fed together',s=>s.n?s.tog+' of '+s.n:'–'):'')+
-    row(wk?'Feeding a day':'Feeding time',s=>s.n?dur(s.total/span):'–')+row('Longest gap',s=>s.longest==null?'–':dur(s.longest))+row('Average gap',s=>s.avg==null?'–':dur(s.avg))+
+    row(wk?'Feeding a day':'Feeding time',s=>s.n?dur(s.total/span):'–')+row('Longest gap',s=>s.longest==null?'–':dur(s.longest))+row('Longest at night',s=>s.night?dur(s.night.g)+'<small>'+esc(wk?nightName(s.night.m):clock(s.night.a)+'–'+clock(s.night.b))+'</small>':'–')+row('Average gap',s=>s.avg==null?'–':dur(s.avg))+
     (anyMl?row(wk?'Bottle milk a day':'Bottle milk',s=>s.mlN?Math.round(s.ml/span)+' ml':'–')+(sums.some(s=>s.mlN>1)?row('Per bottle',s=>s.mlN?Math.round(s.ml/s.mlN)+' ml':'–'):''):'')+'</tbody></table>'+
-    '<p class="small">'+(wk?'This week is the last 7 days, today included. ':'')+'Gaps run from the start of one feed to the start of the next.'+(two?' Fed together means within 20 minutes of the other twin.':'')+(noMl?' '+noMl:'')+'</p>'+
+    '<p class="small">'+(wk?'This week is the last 7 days, today included. ':'')+'Gaps run from the start of one feed to the start of the next. Longest at night is between 7pm and 7am, the night before each day.'+(two?' Fed together means within 20 minutes of the other twin.':'')+(noMl?' '+noMl:'')+'</p>'+
     (sums.some(s=>s.n)?'<div class="row"><button class="chip" data-a="seeday" data-v="'+(wk?today:from)+'">See or change these feeds</button></div>':'')+'</section>'+weightsHTML()+'</div>';
 }
 
@@ -1047,10 +1066,13 @@ function weightsHTML(){
   h+='<div class="tiles two">'+bs.map(b=>{
     const ws=weightsOf(b.id),L=ws[ws.length-1],P=ws[ws.length-2];
     const k='<span class="k">'+mark(b)+'<span class="nm1">'+esc(b.name)+'</span></span>';
-    if(!L)return '<div class="tile" style="'+cv(b.color)+'">'+k+'<span class="v">–</span><span class="small">Not weighed yet</span></div>';
-    const dd=P?Math.round((dayT(L.day)-dayT(P.day))/DAY):0,df=P?L.g-P.g:0,on=dayLabel(dayT(L.day));
-    const ch=dd>0?'<span><span class="chg'+(df>0?' up':df<0?' dn':'')+'">'+(df?(df>0?'+':'−')+Math.abs(df)+' g':'No change')+'</span></span><span class="small">In '+dd+(dd===1?' day':' days')+(df>0?', about '+Math.round(df/dd)+' g a day':'')+'</span>':'';
-    return '<div class="tile" style="'+cv(b.color)+'">'+k+'<span class="v">'+fkg(L.g).replace(' kg','<small> kg</small>')+'</span>'+ch+'<span class="small">Weighed '+esc(/^(Today|Yesterday)$/.test(on)?on.toLowerCase():on)+'</span></div>';
+    if(!L)return '<div class="tile" style="'+cv(b.color)+'"><div class="wtop">'+k+'</div><span class="v">–</span><span class="small">Not weighed yet</span></div>';
+    const Q=ws[ws.length-3],on=dayLabel(dayT(L.day)),days=(x,y)=>Math.round((dayT(x.day)-dayT(y.day))/DAY);
+    const dd=P?days(L,P):0,df=P?L.g-P.g:0,dq=P&&Q?days(P,Q):0,r=dd>0?Math.round(df/dd):0,rq=dq>0?Math.round((P.g-Q.g)/dq):0;
+    // how fast, in grams a day so that weighings 6 and 8 days apart compare fairly, against the time before when both were gains
+    const pace=df>0&&r>0?'About '+r+' g a day'+(rq>0?(r>rq?', up from '+rq:r<rq?', down from '+rq:', the same as')+' last time':''):'';
+    const ch=dd>0?'<span class="chg'+(df>0?' up':df<0?' dn':'')+'">'+(df?(df>0?'+':'−')+Math.abs(df)+' g':'No change')+'<span class="chgd"> in '+dd+(dd===1?' day':' days')+'</span></span>':'';
+    return '<div class="tile" style="'+cv(b.color)+'"><div class="wtop">'+k+'<span class="small">Weighed '+esc(/^(Today|Yesterday)$/.test(on)?on.toLowerCase():on)+'</span></div><div class="wmid"><span class="v">'+fkg(L.g).replace(' kg','<small> kg</small>')+'</span>'+ch+'</div>'+(pace?'<span class="small">'+pace+'</span>':'')+'</div>';
   }).join('')+'</div>';
   const days=[...new Set(all.map(w=>w.day))].sort().reverse(),show=S.wAll?days:days.slice(0,5);
   h+=days.length>1?'<div class="fig wfig" id="wfig"><svg tabindex="0" role="img" aria-label="'+esc(wAria())+'"></svg><div class="wtip" role="status" hidden></div></div>':'<p class="small">Add their weights again next week to see a line.</p>';

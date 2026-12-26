@@ -125,7 +125,7 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   ok(JSON.stringify(db) === JSON.stringify([{ baby: 'a', d: d7, g: 3200 }, { baby: 'b', d: d7, g: 3010 }, { baby: 'a', d: d0, g: 3450 }]), 'weights in the database: ' + JSON.stringify(db));
   await A.waitForSelector('#wfig svg .wln');
   const tl = await A.$$eval('.tiles.two .tile', els => els.map(e => e.textContent));
-  ok(tl[0].includes('3.45 kg') && tl[0].includes('+250 g') && tl[0].includes('In 7 days, about 36 g a day'), 'Ana: 3.45 kg, up 250 g in 7 days, about 36 g a day: ' + tl[0]);
+  ok(tl[0].includes('3.45 kg') && tl[0].includes('+250 g in 7 days') && tl[0].includes('About 36 g a day') && !/last time/.test(tl[0]), 'Ana: 3.45 kg, +250 g in 7 days, about 36 g a day, and nothing to compare with yet: ' + tl[0]);
   ok(tl[1].includes('3.01 kg'), 'Ben: 3.01 kg: ' + tl[1]);
   const chart = await A.evaluate(() => { const s = document.querySelector('#wfig svg'); return { lines: s.querySelectorAll('.wln').length, circles: s.querySelectorAll('circle.wpt').length, squares: s.querySelectorAll('rect.wpt').length, names: [...s.querySelectorAll('.nm')].map(t => t.textContent), label: s.getAttribute('aria-label') }; });
   ok(chart.lines === 1 && chart.circles === 2 && chart.squares === 1, 'chart: one line for Ana (circles), a square for Ben: ' + JSON.stringify(chart));
@@ -227,6 +227,22 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
     await until(async () => (rr = await ringRoom(pg)) !== null, 15000);
     ok(rr && rr.room >= 2, 'on the ' + name + ', Ben’s time since his last feed sits inside the ring: ' + JSON.stringify(rr));
   }
+
+  // 7d. how fast against last time, and the longest stretch at night
+  // Ana weighed 3.0 kg two weeks ago: +200 g in the week before, then +300 g, so 29 g a day, then 43
+  ok((await rpc('tf_put_weight', { p: { id: 'w14', baby: 'a', day: await day(14), g: 3000 } })).status === 200, 'an older weight is saved');
+  // Ben fed at 21:00 and 23:30 the night before yesterday, then 3:40, 6:10 and 9:00 yesterday: his longest at night is 23:30 to 3:40
+  const nt = await A.evaluate(() => { const d = new Date(), t = (n, h, m) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, h, m).getTime(); return [t(-2, 21, 0), t(-2, 23, 30), t(-1, 3, 40), t(-1, 6, 10), t(-1, 9, 0)]; });
+  for (const [i, st] of nt.entries()) await rpc('tf_put_feed', { p: { id: 'night' + i, baby: 'b', start: st, end: st + 20 * 60000, kind: 'breast', side: i % 2 ? 'L' : 'R' } });
+  const gap = nt[2] - nt[1], hm = Math.floor(gap / 3600000) + 'h ' + String(Math.floor(gap / 60000) % 60).padStart(2, '0') + 'm';
+  await A.goto(BASE + '/?join=' + KEY + '#health');
+  ok(await until(async () => /About 43 g a day, up from 29 last time/.test(await A.textContent('.tiles.two .tile'))), 'Ana’s weight card: about 43 g a day, up from 29 last time: ' + await A.textContent('.tiles.two .tile'));
+  await A.tap('[data-a="hper"][data-v="yesterday"]');
+  const nightRow = async () => (await A.$$eval('.cmp tbody tr', els => els.map(e => [...e.children].map(c => c.textContent.trim())))).find(r => r[0] === 'Longest at night') || [];
+  ok(await until(async () => { const r = await nightRow(); return r[1] === '–' && r[2] === hm + '23:30–3:40'; }), 'Yesterday: Ben’s longest at night is ' + hm + ', 23:30 to 3:40, and Ana has none: ' + JSON.stringify(await nightRow()));
+  await A.tap('[data-a="hper"][data-v="week"]');
+  const wd = await A.evaluate(n => new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(n), nt[1]);
+  ok(await until(async () => (await nightRow())[2] === hm + wd + ' night'), 'This week says which night it was, ' + wd + ' night: ' + JSON.stringify(await nightRow()));
 
   // 8. the CSV has the amounts and the weights
   await A.goto(BASE + '/?join=' + KEY + '#options');
