@@ -85,7 +85,8 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   await A.page.click('#sheet [data-a="dstart"][data-v="-30"]');
   await A.page.click('#sheet [data-a="dstart"][data-v="5"]');
   ok(await until(async () => { const r = (await sql("select start_ms from feeds where tandem is not null and not deleted order by baby")).map(r => +r.start_ms); return r.length === 2 && r.every((x, i) => st0[i] - x === 25 * 60000); }), 'both starts moved 25 minutes earlier');
-  ok(/Leo and Max fed 25m/.test(await A.page.textContent('#sheet h2')), 'the check shows 25m: ' + await A.page.textContent('#sheet h2'));
+  // the length is the gap between the clock times shown, so a feed that crossed a minute reads 26m
+  ok(/Leo and Max fed 2[56]m/.test(await A.page.textContent('#sheet h2')), 'the check shows about 25m: ' + await A.page.textContent('#sheet h2'));
   ok(await A.page.isDisabled('#sheet [data-a="dend"][data-v="5"]'), 'the end cannot go past now');
   await A.page.click('#sheet [data-a="dok"]');
 
