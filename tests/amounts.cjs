@@ -125,14 +125,14 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   ok(JSON.stringify(db) === JSON.stringify([{ baby: 'a', d: d7, g: 3200 }, { baby: 'b', d: d7, g: 3010 }, { baby: 'a', d: d0, g: 3450 }]), 'weights in the database: ' + JSON.stringify(db));
   await A.waitForSelector('#wfig svg .wln');
   const tl = await A.$$eval('.tiles.two .tile', els => els.map(e => e.textContent));
-  ok(tl[0].includes('3.45 kg') && tl[0].includes('+250 g in 7 days'), 'Ana: 3.45 kg, +250 g in 7 days: ' + tl[0]);
+  ok(tl[0].includes('3.45 kg') && tl[0].includes('+250 g') && tl[0].includes('In 7 days, about 36 g a day'), 'Ana: 3.45 kg, up 250 g in 7 days, about 36 g a day: ' + tl[0]);
   ok(tl[1].includes('3.01 kg'), 'Ben: 3.01 kg: ' + tl[1]);
   const chart = await A.evaluate(() => { const s = document.querySelector('#wfig svg'); return { lines: s.querySelectorAll('.wln').length, circles: s.querySelectorAll('circle.wpt').length, squares: s.querySelectorAll('rect.wpt').length, names: [...s.querySelectorAll('.nm')].map(t => t.textContent), label: s.getAttribute('aria-label') }; });
   ok(chart.lines === 1 && chart.circles === 2 && chart.squares === 1, 'chart: one line for Ana (circles), a square for Ben: ' + JSON.stringify(chart));
   ok(chart.names.join(',') === 'Ana,Ben', 'each baby is named at the end of the line');
   ok(/Ana: 3.20 kg on .*, 3.45 kg on /.test(chart.label), 'the chart has a text summary: ' + chart.label);
   const rows = await A.$$eval('.wt tbody tr', els => els.map(e => e.textContent));
-  ok(rows.length === 2 && rows[0].startsWith('Today') && rows[0].includes('3.45 kg') && rows[1].includes('3.20 kg') && rows[1].includes('3.01 kg'), 'the table lists each day: ' + JSON.stringify(rows));
+  ok(rows.length === 2 && rows[0].startsWith('Today') && rows[0].includes('3.45 kg +250 g') && rows[1].includes('3.20 kg') && rows[1].includes('3.01 kg'), 'the table lists each day, with the change since the weighing before: ' + JSON.stringify(rows));
   // a tap on the chart shows the nearest day, and it stays through a background sync
   await A.$eval('#wfig', e => e.scrollIntoView({ block: 'center' }));
   const bb = await (await A.$('#wfig')).boundingBox();

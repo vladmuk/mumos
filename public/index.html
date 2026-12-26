@@ -90,9 +90,10 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .card.feeding{border-color:color-mix(in oklch,var(--c) 50%,transparent);box-shadow:inset 0 1px 0 var(--hl),0 16px 36px -18px color-mix(in oklch,var(--c) 75%,transparent)}
 .card.due{border-color:color-mix(in oklch,var(--due) 45%,transparent)}
 .card.over{border-color:color-mix(in oklch,var(--over) 50%,transparent)}
-.head{display:flex;align-items:center;gap:10px}
+.head{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
 .dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
-.name{font-size:22px;font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+.name{font-size:22px;font-weight:800;line-height:1.1;overflow-wrap:break-word}
+.name.long{font-size:19px}
 .pill{margin-left:auto;white-space:nowrap;font-weight:800;font-size:14px;padding:6px 12px;border-radius:999px;background:var(--chip)}
 .due .pill{background:var(--dueBg);color:var(--due)}
 .over .pill{background:var(--overBg);color:var(--over)}
@@ -174,6 +175,7 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .wfig{touch-action:pan-y}
 .wln{fill:none;stroke:var(--sc);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .wpt{fill:var(--sc);stroke:var(--card);stroke-width:2}
+.whalo{fill:var(--sc);opacity:.18}
 .wcx{stroke:var(--ink2);stroke-width:1}
 .wtip{position:absolute;top:0;left:0;z-index:2;pointer-events:none;display:grid;gap:2px;padding:8px 10px;border-radius:12px;background:var(--glass2);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--hl),var(--lift);font-size:13px;font-weight:700;white-space:nowrap}
 .wtip b{font-weight:800}
@@ -182,28 +184,59 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .wt th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wt thead th{border-top:0;padding:0 0 6px;font-size:13px;font-weight:800;color:var(--ink2)}
 .wt thead th:first-child{width:40%}
-.wt tbody th{font-weight:700;padding-right:8px}
+.wt tbody th,.wt td,.wt thead th{padding-right:8px}.wt tbody th{font-weight:700}
 .wv{display:block;width:100%;min-height:44px;border:0;background:none;padding:0;text-align:left;font-weight:800}
-.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
-.days .chip{flex:none}
-.panel .days{margin:0 -16px;padding:0 16px 4px}
 .tlp{margin-top:14px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(min-width:720px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .tile{background:var(--chip);box-shadow:inset 0 1px 0 var(--hl);border-radius:16px;padding:12px 14px;display:grid;gap:2px}
 .tile .v{font-size:26px;font-weight:800;line-height:1.1;white-space:nowrap}
-.tile .k{font-size:13px;color:var(--ink2);font-weight:700}
+.tile .k,.tw .k{font-size:13px;color:var(--ink2);font-weight:700;display:flex;align-items:center;gap:6px;min-width:0}
+.k .wk{margin-right:0;flex:none}
+.nm1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Health: a card per twin, in a wash of the twin's own colour */
+.tiles.two .tile,.tw{background:color-mix(in srgb,var(--c) 11%,var(--card));box-shadow:inset 0 1px 0 var(--hl),inset 0 0 0 1px color-mix(in srgb,var(--c) 20%,transparent)}
+.twins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tw{border-radius:18px;padding:12px 14px;display:grid;gap:8px;align-content:start}
+.tw .v{font-size:32px;font-weight:800;line-height:1}
+.tw .v small,.tile .v small{font-size:14px;font-weight:700;color:var(--ink2)}
+.pips{display:flex;flex-wrap:wrap;gap:4px}
+.pips i,.kl i{display:block;background:var(--t1);border-radius:4px}
+.pips i{width:9px;height:20px}
+.kl{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px;color:var(--ink2);font-weight:700}
+.kl span{display:inline-flex;align-items:center;gap:5px}
+.kl i{width:8px;height:8px;border-radius:2px}
+:is(.pips,.kl) .bm{background:var(--t2)}:is(.pips,.kl) .formula{background:var(--t3)}
+.wkb{display:flex;gap:4px;align-items:flex-end;max-width:220px}
+.wbar{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+.wbar i{display:block;width:100%;max-width:16px;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--c) 40%,transparent)}
+.wbar.now i{background:var(--c)}
+.wbar b{font-size:11px;font-weight:700;color:var(--ink2);line-height:1}
+.wbar.now b{color:var(--ink)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:var(--chip)}
+.seg button{min-height:40px;min-width:0;border:0;border-radius:10px;background:none;font:inherit;font-weight:800;font-size:15px;color:var(--ink2);padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg.who{grid-template-columns:auto;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.seg.who button:first-child{padding:0 18px}
+.empty .addb{margin-top:4px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(40,28,14,.16),inset 0 1px 0 var(--hl)}
+.ih{display:flex;align-items:center;gap:10px}
+.hic{width:34px;height:34px;flex:none;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,color-mix(in srgb,var(--ca,#5b47d6) 20%,var(--card)),color-mix(in srgb,var(--cb,#1b7f45) 20%,var(--card)))}
+.hic svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tiles.two .tile{gap:6px;align-content:start}.tiles.two .tile .v{font-size:32px;line-height:1}
+.chg{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;background:var(--card);color:var(--ink);font-weight:800;font-size:14px}
+.chg.up{color:#077a1b}
+.chg.up::before,.chg.dn::before{content:"";border:4.5px solid transparent;border-bottom:6px solid currentColor;margin-top:-5px}
+.chg.dn::before{border-bottom:0;border-top:6px solid currentColor;margin:4px 0 0}
+.wv small{display:block;font-size:12px;font-weight:700;color:var(--ink2);margin-top:-2px}
 .tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* Health: one table with a column per twin, so the two are compared side by side */
-.cmp{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.cmp{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;table-layout:fixed}
+.cmp thead td{width:42%}
 .cmp th,.cmp td{padding:9px 0 9px 14px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
 .cmp thead :is(th,td){border-top:0;padding-top:0;font-size:14px;font-weight:800;vertical-align:bottom}
-.cmp thead th span{display:inline-block;max-width:7.5em;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
-.cmp tbody th{width:100%;padding-left:0;text-align:left;font-weight:700;color:var(--ink2);white-space:normal}
+.cmp thead th span{display:inline-block;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.cmp tbody th{padding-left:0;text-align:left;font-weight:700;color:var(--ink2);white-space:normal}
 .cmp td{font-size:18px;font-weight:800}
-.cmp .sub th{padding-left:14px;font-size:14px}.cmp .sub td{font-size:15px;font-weight:700}
-@media(min-width:720px){.cmp td{min-width:9em}}
-.bar2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.addb{flex:none;padding:0 14px 0 10px;gap:4px}.addb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .dh{display:flex;align-items:baseline;gap:8px;margin:20px 4px 8px;font-size:16px;font-weight:800}
 .hl{list-style:none;margin:0;padding:0;border-radius:20px;overflow:hidden}
 .hl li+li{border-top:1px solid var(--line)}
@@ -297,7 +330,7 @@ const OLD_VIEWS={summary:'health',timeline:'history'};
 const KEY_RE=/^[A-Za-z0-9_-]{16,80}$/;
 const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-const S={view:'home',phase:'boot',key:'',cfg:null,cfgMissing:false,map:new Map(),babies:null,since:null,outbox:[],touched:new Map(),net:'init',offSince:0,nextTry:0,fails:0,push:'',inst:null,busy:false,pkBusy:false,joinErr:'',pkErr:'',notice:'',joinVal:'',rejoin:'',undo:null,toast:null,toastT:0,hist:'all',sumDay:0,sheet:null,prevK:{},shownK:{},guard:{},dirty:false,wmap:new Map(),wsel:null,wAll:false,html:'',split:{}};
+const S={view:'home',phase:'boot',key:'',cfg:null,cfgMissing:false,map:new Map(),babies:null,since:null,outbox:[],touched:new Map(),net:'init',offSince:0,nextTry:0,fails:0,push:'',inst:null,busy:false,pkBusy:false,joinErr:'',pkErr:'',notice:'',joinVal:'',rejoin:'',undo:null,toast:null,toastT:0,hist:'all',hp:'today',sheet:null,prevK:{},shownK:{},guard:{},dirty:false,wmap:new Map(),wsel:null,wAll:false,html:'',split:{}};
 let FC=null,RO=null,AC=null,nameT=0,lastMin=0,WRO=null,WBOX=null,WG=null;
 
 /* prefs and this phone's copy of the log */
@@ -811,12 +844,13 @@ function renderView(){
   if(editing()){S.dirty=true;return}
   S.dirty=false;
   const v=$('#view');
-  // Rebuild only when something changed: a rebuild loses the chart's tooltip, keyboard focus and how far the day chips were scrolled.
+  // Rebuild only when something changed: a rebuild loses the chart's tooltip.
+  // The keyboard stays where it was: on the new copy of the button it was on, found by what the button does.
   const put=x=>{
     if(x===S.html&&v.firstChild)return;
-    const dl=v.querySelector('.days'),sl=dl?dl.scrollLeft:0;
+    const a=D.activeElement,k=a&&a!==v&&v.contains(a)&&a.dataset&&a.dataset.a?['a','v','b','f','w'].map(n=>a.dataset[n]==null?'':'[data-'+n+'="'+CSS.escape(a.dataset[n])+'"]').join(''):'';
     v.innerHTML=x;S.html=x;
-    const nd=sl&&v.querySelector('.days');if(nd)nd.scrollLeft=sl;
+    const n=k&&v.querySelector(k);if(n)n.focus({preventScroll:true});
   };
   if(S.phase==='boot'){put(msg('Opening the feed log…',''));return}
   if(S.phase==='noconfig'){put(msg('Almost ready','Twin feeds isn’t connected to its database yet. In Vercel, connect a Neon database to this project (Storage), then redeploy.'));return}
@@ -841,7 +875,7 @@ const CIRC=2*Math.PI*46;
 function cardHTML(b,now,solo){
   const s=stat(b,now);S.shownK[b.id]=s.k;
   const st='style="'+cv(b.color)+'"';
-  const head='<div class="head"><span class="dot"></span><div><div class="name">'+esc(b.name)+'</div>'+(b.born?'<div class="small">'+esc(age(b.born))+'</div>':'')+'</div><span class="pill" data-p="'+b.id+'">'+pillText(s,now)+'</span></div>';
+  const head='<div class="head"><span class="dot"></span><div><div class="name'+(babyList().some(x=>x.name.length>9)?' long':'')+'">'+esc(b.name)+'</div>'+(b.born?'<div class="small">'+esc(age(b.born))+'</div>':'')+'</div><span class="pill" data-p="'+b.id+'">'+pillText(s,now)+'</span></div>';
   if(s.k==='feed'){
     const f=s.f,ch=(kind,v,l)=>'<button class="chip" data-a="type" data-f="'+f.id+'" data-k="'+kind+'" data-v="'+v+'" aria-pressed="'+(f.kind===kind&&(kind==='breast'?f.side===v:f.milk===v))+'">'+l+'</button>';
     const notes=f.note?f.note.split(',').map(x=>x.trim()):[];
@@ -915,7 +949,7 @@ const tlBabies=()=>S.hist==='all'?babyList():babyList().filter(b=>b.id===S.hist)
 function tlHTML(){
   const t0=Date.now()-DAY,ids=new Set(tlBabies().map(b=>b.id)),ks=new Set(feeds().filter(f=>ids.has(f.baby)&&(f.end==null||f.end>=t0)).map(typeKey));
   const lg=[['breast','t1','Breast'],['bm','t2','Bottle · breast milk'],['formula','t3','Bottle · formula']].filter(([k])=>ks.has(k));
-  return '<section class="panel tlp"><div><h2>Last 24 hours</h2><p class="small">Tap a feed to change it.</p></div>'+
+  return '<section class="panel tlp"><div class="hd2"><div><h2>Last 24 hours</h2><p class="small">Tap a feed to change it.</p></div><button class="chip addb" data-a="add" aria-label="Add a feed">'+PLUS+'Add</button></div>'+
     '<div class="fig" id="tl"><svg role="img" aria-label="Feeds in the last 24 hours"></svg></div>'+
     (lg.length?'<div class="legend">'+lg.map(([,c,l])=>'<span><i style="background:var(--'+c+')"></i>'+l+'</span>').join('')+'</div>':'')+'</section>';
 }
@@ -924,85 +958,112 @@ function drawTL(){
   const box=$('#tl');if(!box)return;
   const s=box.querySelector('svg'),W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
   const now=Date.now(),t0=now-DAY,bs=tlBabies(),narrow=W<520;
-  const Lp=narrow?66:96,Rp=10,T=4,lane=58,axisY=T+bs.length*lane+4;
-  box.style.height=(axisY+26)+'px';
+  // Each twin's name and count sit on a line of their own above the bar, so no name runs into the feeds.
+  const Lp=1,Rp=1,lane=64,top=22,bh=28,axisY=bs.length*lane-8;
+  box.style.height=(axisY+20)+'px';
   const x=t=>Lp+(t-t0)/DAY*(W-Lp-Rp);
+  const step=narrow?6:3,d=new Date(t0),hrs=[];d.setMinutes(0,0,0);
+  for(let t=d.getTime()+HOUR;t<=now;t+=HOUR)if(!(new Date(t).getHours()%step))hrs.push(t);
   let g='',hits='';
-  const step=narrow?6:3,d=new Date(t0);d.setMinutes(0,0,0);
-  for(let t=d.getTime()+HOUR;t<=now;t+=HOUR){
-    const hr=new Date(t).getHours();if(hr%step)continue;
-    const X=x(t).toFixed(1);
-    g+='<line x1="'+X+'" x2="'+X+'" y1="'+T+'" y2="'+axisY+'" class="gr"/><text x="'+X+'" y="'+(axisY+18)+'" class="ax" text-anchor="middle">'+esc(hr===0?fWd.format(t):fHour.format(t))+'</text>';
-  }
   bs.forEach((b,i)=>{
-    const y=T+i*lane,list=feedsOf(b.id).filter(f=>(f.end==null?now:f.end)>=t0&&f.start<=now);
-    const nm=b.name.length>(narrow?8:12)?b.name.slice(0,narrow?7:11)+'…':b.name;
-    g+='<circle cx="6" cy="'+(y+21)+'" r="5" class="tdot" style="'+cv(b.color)+'"/><text x="17" y="'+(y+26)+'" class="nm">'+esc(nm)+'</text><text x="17" y="'+(y+44)+'" class="cnt">'+list.filter(f=>f.start>=t0).length+' feeds</text>';
-    g+='<rect x="'+Lp+'" y="'+(y+15)+'" width="'+(W-Lp-Rp)+'" height="28" rx="6" class="lane"/>';
+    const y=i*lane,by=y+top,list=feedsOf(b.id).filter(f=>(f.end==null?now:f.end)>=t0&&f.start<=now),n=list.filter(f=>f.start>=t0).length;
+    g+='<circle cx="6" cy="'+(y+9)+'" r="5" class="tdot" style="'+cv(b.color)+'"/><text x="17" y="'+(y+14)+'" class="nm" data-fit="1">'+esc(b.name)+'</text><text x="'+(W-Rp)+'" y="'+(y+14)+'" class="cnt" text-anchor="end">'+n+(n===1?' feed':' feeds')+'</text>';
+    g+='<rect x="'+Lp+'" y="'+by+'" width="'+(W-Lp-Rp)+'" height="'+bh+'" rx="6" class="lane"/>';
+    for(const t of hrs){const X=x(t).toFixed(1);g+='<line x1="'+X+'" x2="'+X+'" y1="'+by+'" y2="'+(by+bh)+'" class="gr"/>'}
     for(const f of list){
       const x1=x(Math.max(f.start,t0)),x2=x(Math.min(f.end==null?now:f.end,now)),w=Math.max(4,x2-x1);
-      g+='<rect x="'+x1.toFixed(1)+'" y="'+(y+17)+'" width="'+w.toFixed(1)+'" height="24" rx="4" class="fb '+typeKey(f)+(f.end==null?' lv':'')+'"/>';
+      g+='<rect x="'+x1.toFixed(1)+'" y="'+(by+2)+'" width="'+w.toFixed(1)+'" height="'+(bh-4)+'" rx="4" class="fb '+typeKey(f)+(f.end==null?' lv':'')+'"/>';
       const hw=Math.max(w,24);
-      hits+='<rect x="'+(x1+w/2-hw/2).toFixed(1)+'" y="'+(y+9)+'" width="'+hw.toFixed(1)+'" height="40" class="hit" data-a="edit" data-f="'+esc(f.id)+'"><title>'+esc(b.name+' · '+clock(f.start)+' · '+typeLabel(f))+'</title></rect>';
+      hits+='<rect x="'+(x1+w/2-hw/2).toFixed(1)+'" y="'+(by-6)+'" width="'+hw.toFixed(1)+'" height="'+(bh+12)+'" class="hit" data-a="edit" data-f="'+esc(f.id)+'"><title>'+esc(b.name+' · '+clock(f.start)+' · '+typeLabel(f))+'</title></rect>';
     }
+    const nx=x(now).toFixed(1);
+    g+='<line x1="'+nx+'" x2="'+nx+'" y1="'+(by-3)+'" y2="'+(by+bh+3)+'" class="nowl"/>';
   });
-  const nx=x(now).toFixed(1);
-  g+='<line x1="'+nx+'" x2="'+nx+'" y1="'+T+'" y2="'+axisY+'" class="nowl"/>';
-  s.setAttribute('viewBox','0 0 '+W+' '+(axisY+26));
+  for(const t of hrs){const X=x(t);if(X<12||X>W-16)continue;const hr=new Date(t).getHours();g+='<text x="'+X.toFixed(1)+'" y="'+(axisY+14)+'" class="ax" text-anchor="middle">'+esc(hr===0?fWd.format(t):fHour.format(t))+'</text>'}
+  s.setAttribute('viewBox','0 0 '+W+' '+(axisY+20));
   s.innerHTML=g+hits;
+  // a name too long for its line gives way to the count beside it, ending in …
+  for(const t of s.querySelectorAll('[data-fit]')){
+    const max=W-Rp-t.nextElementSibling.getComputedTextLength()-12-17;let n=t.textContent;
+    while(n.length>1&&t.getComputedTextLength()>max){n=n.slice(0,-1);t.textContent=n.trimEnd()+'…'}
+  }
 }
 
 /* health: the day's feeding numbers with the twins side by side, then the weights. New panels go here too. */
-function daySum(id,ds){
-  const de=addDays(ds,1),now=Date.now(),all=feedsOf(id).slice().reverse(),inDay=[],gaps=[];
-  all.forEach((f,i)=>{if(f.start>=ds&&f.start<de){inDay.push(f);if(i>0)gaps.push(fm(f.start)-fm(all[i-1].start))}});
-  const total=inDay.reduce((a,f)=>a+flen(f,now),0),bot=inDay.filter(f=>f.kind==='bottle'),withMl=bot.filter(f=>f.ml);
-  return{n:inDay.length,total,longest:gaps.length?Math.max(...gaps):null,avg:gaps.length?gaps.reduce((a,b)=>a+b,0)/gaps.length:null,breast:inDay.filter(f=>f.kind==='breast').length,bm:inDay.filter(f=>typeKey(f)==='bm').length,formula:inDay.filter(f=>typeKey(f)==='formula').length,ml:withMl.reduce((a,f)=>a+f.ml,0),mlN:withMl.length,noMl:bot.length-withMl.length};
+function sumOf(id,from,to){
+  const now=Date.now(),all=feedsOf(id).slice().reverse(),list=[],gaps=[];
+  all.forEach((f,i)=>{if(f.start>=from&&f.start<to){list.push(f);if(i>0)gaps.push(fm(f.start)-fm(all[i-1].start))}});
+  const total=list.reduce((a,f)=>a+flen(f,now),0),bot=list.filter(f=>f.kind==='bottle'),withMl=bot.filter(f=>f.ml);
+  return{list,n:list.length,total,longest:gaps.length?Math.max(...gaps):null,avg:gaps.length?gaps.reduce((a,b)=>a+b,0)/gaps.length:null,breast:list.filter(f=>f.kind==='breast').length,bm:list.filter(f=>typeKey(f)==='bm').length,formula:list.filter(f=>typeKey(f)==='formula').length,ml:withMl.reduce((a,f)=>a+f.ml,0),mlN:withMl.length,noMl:bot.length-withMl.length};
+}
+const PLUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const PERIODS=[['today','Today'],['yesterday','Yesterday'],['week','This week']];
+const KINDS=[['breast','breast'],['bm','breast milk'],['formula','formula']];
+const ICONS={
+  feed:'<svg viewBox="0 0 24 24"><path d="M10 2.5h4M10.6 2.5v3L8.7 7.8a3 3 0 0 0-.7 1.9V19a2.5 2.5 0 0 0 2.5 2.5h3A2.5 2.5 0 0 0 16 19V9.7a3 3 0 0 0-.7-1.9l-1.9-2.3v-3M8 12h3.5M8 15.5h3.5"/></svg>',
+  weight:'<svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="4"/><path d="M8 10a4 4 0 0 1 8 0"/><path d="M12 10l1.6-2"/></svg>'
+};
+const hd=(k,t,extra)=>'<div class="hd2"><h2 class="ih"><span class="hic" aria-hidden="true">'+ICONS[k]+'</span>'+t+'</h2>'+(extra||'')+'</div>';
+// One twin's card in Feeding: how many feeds, and a small picture of them.
+function feedTile(b,s,wk,from,span){
+  const head='<span class="k">'+mark(b)+'<span class="nm1">'+esc(b.name)+'</span></span>';
+  if(wk){
+    // a bar a day for the last seven, today's in the twin's own colour
+    const days=[0,1,2,3,4,5,6].map(i=>addDays(from,i)),cnt=days.map(d=>s.list.filter(f=>f.start>=d&&f.start<addDays(d,1)).length),mx=Math.max(4,...cnt);
+    const bars='<span class="wkb" role="img" aria-label="'+esc('Feeds each day: '+days.map((d,i)=>(i===6?'today':fWd.format(d))+' '+cnt[i]).join(', '))+'">'+days.map((d,i)=>'<span class="wbar'+(i===6?' now':'')+'"><i style="height:'+Math.max(2,Math.round(cnt[i]/mx*40))+'px"></i><b aria-hidden="true">'+esc(fWd.format(d).slice(0,1))+'</b></span>').join('')+'</span>';
+    return '<div class="tw" style="'+cv(b.color)+'">'+head+'<span class="v">'+(s.n?Math.round(s.n/span):'0')+'<small>'+(s.n&&Math.round(s.n/span)===1?' feed':' feeds')+' a day</small></span>'+bars+'<span class="small">'+s.n+(s.n===1?' feed':' feeds')+' in 7 days</span></div>';
+  }
+  // a capsule for each feed, in the order they came, coloured by what it was
+  const kinds=KINDS.filter(([k])=>s[k]);
+  return '<div class="tw" style="'+cv(b.color)+'">'+head+'<span class="v">'+s.n+'<small>'+(s.n===1?' feed':' feeds')+'</small></span>'+
+    (s.n?'<span class="pips" aria-hidden="true">'+s.list.map(f=>'<i class="'+typeKey(f)+'"></i>').join('')+'</span><span class="kl">'+kinds.map(([k,l])=>'<span><i class="'+k+'" aria-hidden="true"></i>'+s[k]+' '+l+'</span>').join('')+'</span>':'<span class="small">None yet</span>')+'</div>';
 }
 function healthHTML(){
-  const today=day0(Date.now()),bs=babyList();
-  const born=bs.map(b=>b.born).filter(Boolean).sort()[0];
-  const oldest=feeds().length?day0(feeds()[feeds().length-1].start):today;
-  let first=born?Math.min(oldest,(m=>new Date(+m[1],m[2]-1,+m[3]).getTime())(/^(\d{4})-(\d\d)-(\d\d)$/.exec(born))):oldest;
-  first=Math.max(first,addDays(today,-13));
-  if(!S.sumDay||S.sumDay>today||S.sumDay<first)S.sumDay=today;
-  let chips='';for(let d=today;d>=first;d=addDays(d,-1))chips+='<button class="chip" data-a="sday" data-v="'+d+'" aria-pressed="'+(d===S.sumDay)+'">'+esc(dayLabel(d))+'</button>';
-  // One table, a column per twin, so the two can be compared at a glance.
-  const sums=bs.map(b=>daySum(b.id,S.sumDay)),anyMl=sums.some(s=>s.mlN),any=k=>sums.some(s=>s[k]);
+  const now=Date.now(),today=day0(now),bs=babyList(),two=bs.length===2,wk=S.hp==='week';
+  const from=wk?addDays(today,-6):S.hp==='yesterday'?addDays(today,-1):today,to=wk?addDays(today,1):addDays(from,1);
+  // This week's figures are a day on average, over the part of the week the log covers. Today counts for the hours gone so far.
+  const first=feeds().length?feeds()[feeds().length-1].start:now,span=wk?Math.max(1,(now-Math.max(from,first))/DAY):1;
+  const sums=bs.map(b=>sumOf(b.id,from,to)),anyMl=sums.some(s=>s.mlN);
   // Fed together: the twin's feeds that started within 20 minutes of one of the other twin's.
-  const two=bs.length===2,de=addDays(S.sumDay,1);
-  if(two)sums.forEach((s,i)=>{const o=feedsOf(bs[1-i].id);s.tog=feedsOf(bs[i].id).filter(f=>f.start>=S.sumDay&&f.start<de&&o.some(g=>Math.abs(g.start-f.start)<=20*MIN)).length});
-  const row=(k,f,cls)=>'<tr'+(cls?' class="'+cls+'"':'')+'><th scope="row">'+k+'</th>'+sums.map(s=>'<td>'+f(s)+'</td>').join('')+'</tr>';
-  // what the feeds were, only on a day with more than one kind
-  const kinds=[['breast','Breast'],['bm','Bottle · breast milk'],['formula','Bottle · formula']].filter(([k])=>any(k));
+  if(two)sums.forEach((s,i)=>{const o=feedsOf(bs[1-i].id);s.tog=s.list.filter(f=>o.some(g=>Math.abs(g.start-f.start)<=20*MIN)).length});
+  const seg='<div class="seg" role="group" aria-label="Period">'+PERIODS.map(([k,l])=>'<button data-a="hper" data-v="'+k+'" aria-pressed="'+(S.hp===k)+'">'+l+'</button>').join('')+'</div>';
+  const row=(k,f)=>'<tr><th scope="row">'+k+'</th>'+sums.map(s=>'<td>'+f(s)+'</td>').join('')+'</tr>';
   const noMl=anyMl?bs.map((b,i)=>{const n=sums[i].noMl;return n?esc(b.name)+': '+(n===1?'1 bottle':n+' bottles')+' without an amount, left out of bottle milk.':''}).filter(Boolean).join(' '):'';
-  return '<div class="stack"><section class="panel"><h2>Feeding</h2><div class="days" role="group" aria-label="Day">'+chips+'</div>'+
-    '<table class="cmp"><caption class="vh">'+esc(dayLabel(S.sumDay))+'</caption><thead><tr><td></td>'+bs.map(b=>'<th scope="col">'+mark(b)+'<span>'+esc(b.name)+'</span></th>').join('')+'</tr></thead><tbody>'+
-    row('Feeds',s=>s.n)+(kinds.length>1?kinds.map(([k,l])=>row(l,s=>s[k]||'–','sub')).join(''):'')+(two?row('Fed together',s=>s.n?s.tog+' of '+s.n:'–'):'')+
-    row('Feeding time',s=>s.n?dur(s.total):'–')+row('Longest gap',s=>s.longest==null?'–':dur(s.longest))+row('Average gap',s=>s.avg==null?'–':dur(s.avg))+
-    (anyMl?row('Bottle milk',s=>s.mlN?s.ml+' ml':'–')+(sums.some(s=>s.mlN>1)?row('Per bottle',s=>s.mlN?Math.round(s.ml/s.mlN)+' ml':'–'):''):'')+'</tbody></table>'+
-    '<p class="small">Gaps run from the start of one feed to the start of the next.'+(two?' Fed together means within 20 minutes of the other twin.':'')+(noMl?' '+noMl:'')+'</p>'+
-    (sums.some(s=>s.n)?'<div class="row"><button class="chip" data-a="seeday" data-v="'+S.sumDay+'">See or change these feeds</button></div>':'')+'</section>'+weightsHTML()+'</div>';
+  return '<div class="stack"><section class="panel">'+hd('feed','Feeding')+seg+
+    '<div class="twins">'+bs.map((b,i)=>feedTile(b,sums[i],wk,from,span)).join('')+'</div>'+
+    '<table class="cmp"><caption class="vh">'+esc(PERIODS.find(p=>p[0]===S.hp)[1])+'</caption><thead><tr><td></td>'+bs.map(b=>'<th scope="col">'+mark(b)+'<span>'+esc(b.name)+'</span></th>').join('')+'</tr></thead><tbody>'+
+    (two?row('Fed together',s=>s.n?s.tog+' of '+s.n:'–'):'')+
+    row(wk?'Feeding a day':'Feeding time',s=>s.n?dur(s.total/span):'–')+row('Longest gap',s=>s.longest==null?'–':dur(s.longest))+row('Average gap',s=>s.avg==null?'–':dur(s.avg))+
+    (anyMl?row(wk?'Bottle milk a day':'Bottle milk',s=>s.mlN?Math.round(s.ml/span)+' ml':'–')+(sums.some(s=>s.mlN>1)?row('Per bottle',s=>s.mlN?Math.round(s.ml/s.mlN)+' ml':'–'):''):'')+'</tbody></table>'+
+    '<p class="small">'+(wk?'This week is the last 7 days, today included. ':'')+'Gaps run from the start of one feed to the start of the next.'+(two?' Fed together means within 20 minutes of the other twin.':'')+(noMl?' '+noMl:'')+'</p>'+
+    (sums.some(s=>s.n)?'<div class="row"><button class="chip" data-a="seeday" data-v="'+(wk?today:from)+'">See or change these feeds</button></div>':'')+'</section>'+weightsHTML()+'</div>';
 }
 
 /* weights, about once a week: the latest for each baby, a chart, and a table that is also the chart in words */
 function weightsHTML(){
   const bs=babyList(),all=[...S.wmap.values()];
-  let h='<section class="panel"><div class="hd2"><h2>Weight</h2><button class="chip" data-a="wadd">Add weights</button></div>';
+  let h='<section class="panel">'+hd('weight','Weight','<button class="chip" data-a="wadd">Add weights</button>');
   if(!all.length)return h+'<p class="small">Weigh them each week and add it here, to see how they’re growing.</p></section>';
   h+='<div class="tiles two">'+bs.map(b=>{
     const ws=weightsOf(b.id),L=ws[ws.length-1],P=ws[ws.length-2];
-    if(!L)return '<div class="tile"><span class="k">'+mark(b)+esc(b.name)+'</span><span class="v">–</span><span class="small">Not weighed yet</span></div>';
-    const dd=P?Math.round((dayT(L.day)-dayT(P.day))/DAY):0,ch=dd>0?(L.g===P.g?'no change':(L.g>P.g?'+':'−')+Math.abs(L.g-P.g)+' g')+' in '+dd+(dd===1?' day':' days'):'';
-    const on=dayLabel(dayT(L.day));
-    return '<div class="tile"><span class="k">'+mark(b)+esc(b.name)+'</span><span class="v">'+fkg(L.g)+'</span>'+(ch?'<span class="small">'+ch+'</span>':'')+'<span class="small">Weighed '+esc(/^(Today|Yesterday)$/.test(on)?on.toLowerCase():on)+'</span></div>';
+    const k='<span class="k">'+mark(b)+'<span class="nm1">'+esc(b.name)+'</span></span>';
+    if(!L)return '<div class="tile" style="'+cv(b.color)+'">'+k+'<span class="v">–</span><span class="small">Not weighed yet</span></div>';
+    const dd=P?Math.round((dayT(L.day)-dayT(P.day))/DAY):0,df=P?L.g-P.g:0,on=dayLabel(dayT(L.day));
+    const ch=dd>0?'<span><span class="chg'+(df>0?' up':df<0?' dn':'')+'">'+(df?(df>0?'+':'−')+Math.abs(df)+' g':'No change')+'</span></span><span class="small">In '+dd+(dd===1?' day':' days')+(df>0?', about '+Math.round(df/dd)+' g a day':'')+'</span>':'';
+    return '<div class="tile" style="'+cv(b.color)+'">'+k+'<span class="v">'+fkg(L.g).replace(' kg','<small> kg</small>')+'</span>'+ch+'<span class="small">Weighed '+esc(/^(Today|Yesterday)$/.test(on)?on.toLowerCase():on)+'</span></div>';
   }).join('')+'</div>';
-  const days=[...new Set(all.map(w=>w.day))].sort().reverse(),show=S.wAll?days:days.slice(0,8);
+  const days=[...new Set(all.map(w=>w.day))].sort().reverse(),show=S.wAll?days:days.slice(0,5);
   h+=days.length>1?'<div class="fig wfig" id="wfig"><svg tabindex="0" role="img" aria-label="'+esc(wAria())+'"></svg><div class="wtip" role="status" hidden></div></div>':'<p class="small">Add their weights again next week to see a line.</p>';
   h+='<table class="wt"><thead><tr><th scope="col">Date</th>'+bs.map(b=>'<th scope="col">'+mark(b)+esc(b.name)+'</th>').join('')+'</tr></thead><tbody>'+
-    show.map(dy=>'<tr><th scope="row">'+esc(dayLabel(dayT(dy)))+'</th>'+bs.map(b=>{const c=all.filter(w=>w.baby===b.id&&w.day===dy);return '<td>'+(c.length?c.map(w=>'<button class="wv" data-a="wedit" data-w="'+esc(w.id)+'">'+fkg(w.g)+'</button>').join(''):'<span class="small">–</span>')+'</td>'}).join('')+'</tr>').join('')+'</tbody></table>';
+    show.map(dy=>'<tr><th scope="row">'+esc(dayLabel(dayT(dy)))+'</th>'+bs.map(b=>{const c=all.filter(w=>w.baby===b.id&&w.day===dy);return '<td>'+(c.length?c.map(w=>'<button class="wv" data-a="wedit" data-w="'+esc(w.id)+'">'+fkg(w.g)+wDiff(w)+'</button>').join(''):'<span class="small">–</span>')+'</td>'}).join('')+'</tr>').join('')+'</tbody></table>';
   if(show.length<days.length)h+='<p style="text-align:center"><button class="chip" data-a="wall">Show older weights</button></p>';
   return h+'</section>';
+}
+// the change since that twin's weighing before, under each weight in the table
+function wDiff(w){
+  const ws=weightsOf(w.baby),i=ws.findIndex(x=>x.id===w.id),p=i>0&&ws[i-1];
+  if(!p||p.day===w.day)return '';
+  const d=w.g-p.g;return ' <small>'+(d?(d>0?'+':'−')+Math.abs(d)+' g':'no change')+'</small>';
 }
 function wAria(){
   return 'Weight chart. '+babyList().map(b=>{const ws=weightsOf(b.id);if(!ws.length)return '';const a=ws[0],z=ws[ws.length-1];return b.name+': '+fkg(a.g)+' on '+fDM.format(dayT(a.day))+(ws.length>1?', '+fkg(z.g)+' on '+fDM.format(dayT(z.day)):'')+'. '}).join('')+'Arrow keys step through the days.';
@@ -1035,8 +1096,8 @@ function drawW(){
   const gs=ser.flatMap(s=>s.pts.map(p=>p.g)),gMin=Math.min(...gs),gMax=Math.max(...gs),pad=Math.max(gMax-gMin,200)*.1;
   const step=[50,100,200,250,500,1000,2000,5000].find(s=>Math.ceil((gMax+pad)/s)-Math.floor((gMin-pad)/s)<=4)||10000;
   const y0=Math.floor((gMin-pad)/step)*step,y1=Math.ceil((gMax+pad)/step)*step,dec=step%100?2:step%1000?1:0;
-  const narrow=W<520,cut=narrow?8:12,names=ser.map(s=>s.b.name.length>cut?s.b.name.slice(0,cut-1)+'…':s.b.name);
-  const Lp=52,Rp=Math.min(120,18+8*Math.max(...names.map(n=>n.length))),T=10,PB=150,H=PB+28;
+  const narrow=W<520,names=ser.map(s=>s.b.name);
+  const Lp=52,Rp=Math.min(narrow?104:150,24+8.8*Math.max(...names.map(n=>n.length))),T=12,PB=150,H=PB+28;
   box.style.height=H+'px';
   let t0=days[0],t1=days[days.length-1];if(t0===t1){t0-=3*DAY;t1+=3*DAY}
   const x=t=>Lp+(t-t0)/(t1-t0)*(W-Lp-Rp),y=g=>PB-(g-y0)/(y1-y0)*(PB-T),xs=days.map(x);
@@ -1048,16 +1109,18 @@ function drawW(){
   const ends=[];
   for(const s of ser){
     if(!s.pts.length)continue;
-    const P=s.pts.map(p=>[x(p.t),y(p.g)]);
-    g+='<g class="ws" style="--s:'+s.b.color+'">'+(P.length>1?'<path class="wln" d="M'+P.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L')+'"/>':'')+
-      P.map(([X,Y])=>s.i?'<rect class="wpt" x="'+(X-4.5).toFixed(1)+'" y="'+(Y-4.5).toFixed(1)+'" width="9" height="9" rx="1.5"/>':'<circle class="wpt" cx="'+X.toFixed(1)+'" cy="'+Y.toFixed(1)+'" r="4.5"/>').join('')+'</g>';
-    const e=P[P.length-1];ends.push({x:e[0],y:e[1],n:names[s.i]});
+    const P=s.pts.map(p=>[x(p.t),y(p.g)]),L=P.length-1,d=P.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L');
+    const [hx,hy]=P[L];
+    g+='<g class="ws" style="--s:'+s.b.color+'">'+(s.i?'<rect class="whalo" x="'+(hx-11).toFixed(1)+'" y="'+(hy-11).toFixed(1)+'" width="22" height="22" rx="6"/>':'<circle class="whalo" cx="'+hx.toFixed(1)+'" cy="'+hy.toFixed(1)+'" r="12"/>')+(L?'<path class="wln" d="M'+d+'"/>':'')+
+      P.map(([X,Y],j)=>{const r=j===L?6:4.5;return s.i?'<rect class="wpt" x="'+(X-r).toFixed(1)+'" y="'+(Y-r).toFixed(1)+'" width="'+2*r+'" height="'+2*r+'" rx="1.5"/>':'<circle class="wpt" cx="'+X.toFixed(1)+'" cy="'+Y.toFixed(1)+'" r="'+r+'"/>'}).join('')+'</g>';
+    const e=P[L];ends.push({x:e[0],y:e[1],n:names[s.i]});
   }
   // name each line at its end, nudged apart when the twins weigh about the same
   if(ends.length===2&&Math.abs(ends[0].y-ends[1].y)<16){const m=(ends[0].y+ends[1].y)/2,a=ends[0].y<=ends[1].y?0:1;ends[a].y=m-8;ends[1-a].y=m+8}
-  for(const e of ends)g+='<text x="'+(e.x+10).toFixed(1)+'" y="'+(e.y+4.5).toFixed(1)+'" class="nm">'+esc(e.n)+'</text>';
+  for(const e of ends)g+='<text x="'+(e.x+14).toFixed(1)+'" y="'+(e.y+4.5).toFixed(1)+'" class="nm" data-fit="'+(W-e.x-16).toFixed(0)+'">'+esc(e.n)+'</text>';
   sv.setAttribute('viewBox','0 0 '+W+' '+H);
   sv.innerHTML=g;
+  for(const t of sv.querySelectorAll('[data-fit]')){let n=t.textContent;while(n.length>1&&t.getComputedTextLength()>+t.dataset.fit){n=n.slice(0,-1);t.textContent=n.trimEnd()+'…'}}
   WG={days,xs,ser,T,PB};
   drawSel();
 }
@@ -1095,8 +1158,8 @@ function wKey(e){
 function historyHTML(){
   const bs=babyList(),now=Date.now();
   let fs=feeds();if(S.hist!=='all')fs=fs.filter(f=>f.baby===S.hist);
-  const tools='<div class="bar2"><div class="row" role="group" aria-label="Show">'+[['all','All']].concat(bs.map(b=>[b.id,b.name])).map(([k,l])=>'<button class="chip sm" data-a="hist" data-v="'+k+'" aria-pressed="'+(S.hist===k)+'">'+esc(l)+'</button>').join('')+'</div><button class="chip" data-a="add">Add a feed</button></div>';
-  if(!fs.length)return tools+'<div class="empty"><h2>No feeds yet</h2><p class="small">Start a feed on the Now tab, or add one you forgot.</p></div>';
+  const tools='<div class="seg who" role="group" aria-label="Show">'+[['all','All']].concat(bs.map(b=>[b.id,b.name])).map(([k,l])=>'<button data-a="hist" data-v="'+k+'" aria-pressed="'+(S.hist===k)+'">'+esc(l)+'</button>').join('')+'</div>';
+  if(!fs.length)return tools+'<div class="empty"><h2>No feeds yet</h2><p class="small">Start a feed on the Now tab, or add one you forgot.</p><div><button class="chip addb" data-a="add">'+PLUS+'Add a feed</button></div></div>';
   let h=tools+tlHTML(),cur=-1,open=false,shown=0;
   const ends=new Set(bs.map(b=>{const l=feedsOf(b.id)[0];return l&&l.id})),per=new Map();
   for(const f of fs){const d=day0(f.start);per.set(d,(per.get(d)||0)+1)}
@@ -1496,7 +1559,7 @@ D.addEventListener('click',e=>{
     case 'wall':S.wAll=true;renderView();break;
     case 'ssave':sheetSave();break;
     case 'sdel':sheetDel();break;
-    case 'sday':S.sumDay=+v;renderView();break;
+    case 'hper':S.hp=v;renderView();break;
     case 'hist':S.hist=v;renderView();break;
     case 'older':S.histAll=true;renderView();break;
     case 'seeday':S.hist='all';S.goDay=+v;if(+v<addDays(day0(Date.now()),-13))S.histAll=true;location.hash='history';break;

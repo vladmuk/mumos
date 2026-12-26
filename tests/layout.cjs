@@ -1,7 +1,7 @@
 // How the screens fit, on a 375px phone, a Pixel (412px) and an iPad, against the local server with a fixed family key:
 // Start both first and biggest with both cards under it, both twins in view while one feeds, one card in view when they feed together, Save and Looks right always in reach
 // in a sheet, a top bar that never runs into itself,
-// the naming screen without tabs, three tabs (Now, Health with one table, History with the last 24 hours on top), and a page that stays light.
+// the naming screen without tabs, three tabs (Now; Health with Today, Yesterday and This week; History with the last 24 hours on top), long names that fit, and a page that stays light.
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://127.0.0.1:8797';
 const KEY = 'fk0123456789abcdef0123456789abcdef012345';
@@ -132,13 +132,26 @@ const barCheck = pg => pg.evaluate(() => {
   await P.waitForSelector('table.cmp');
   const tabs = await P.$$eval('nav.tabs a', els => els.map(e => e.textContent.trim() + (e.getAttribute('aria-current') === 'page' ? '*' : '')));
   ok(tabs.join(',') === 'Now,Health*,History' && /#health$/.test(P.url()), 'three tabs, Now, Health and History, and an old link to Summary opens Health: ' + tabs.join(',') + ' ' + P.url());
-  // Health: the day's feeding in one table with a column for each twin, its day chips inside its own panel
+  // Health: Today, Yesterday or This week, a card for each twin with their feeds, then one table with a column for each twin
+  const per = await P.$$eval('.seg[aria-label="Period"] button', els => els.map(e => e.textContent + (e.getAttribute('aria-pressed') === 'true' ? '*' : '')));
+  ok(per.join(',') === 'Today*,Yesterday,This week' && await P.$eval('.seg[aria-label="Period"]', e => e.closest('.panel').querySelector('h2').textContent === 'Feeding') && await P.isVisible('.panel [data-a="wadd"]'), 'Feeding offers Today, Yesterday and This week, starting on today, and the weights have their own panel: ' + per.join(','));
+  const cards = await P.$$eval('.twins .tw', els => els.map(e => e.innerText.replace(/\s+/g, ' ').trim()));
+  ok(cards.length === 2 && /^Ana \d+ feeds? /.test(cards[0]) && /^Ben \d+ feeds? /.test(cards[1]), 'a card for each twin with how many feeds they had: ' + JSON.stringify(cards));
   const heads = await P.$$eval('.cmp thead th', els => els.map(e => e.textContent.trim()));
   const rows = await P.$$eval('.cmp tbody tr', els => els.map(e => [...e.children].map(c => c.textContent.trim())));
   ok(heads.join(',') === 'Ana,Ben', 'Health has a column for each twin: ' + heads.join(','));
-  ok(['Feeds', 'Fed together', 'Feeding time', 'Longest gap', 'Average gap'].every(k => rows.some(r => r[0] === k && r.length === 3)), 'with a row each for feeds, feeding together, feeding time and gaps: ' + JSON.stringify(rows.map(r => r[0])));
+  ok(['Fed together', 'Feeding time', 'Longest gap', 'Average gap'].every(k => rows.some(r => r[0] === k && r.length === 3)), 'with a row each for feeding together, feeding time and gaps: ' + JSON.stringify(rows.map(r => r[0])));
   ok(await P.$$eval('.tiles:not(.two), .panel[style*="--c"]', els => els.length) === 0, 'and no panel of tiles per twin to scroll between');
-  ok(await P.$eval('.days', e => (e.closest('.panel') || {}).firstElementChild.textContent === 'Feeding') && await P.isVisible('.panel [data-a="wadd"]'), 'the day chips are in the Feeding panel, and the weights have their own panel');
+  await P.focus('[data-a="hper"][data-v="week"]');
+  await P.keyboard.press('Enter');
+  await P.waitForSelector('.wkb');
+  const wk = await P.evaluate(() => ({ cards: [...document.querySelectorAll('.twins .tw')].map(e => e.innerText.replace(/\s+/g, ' ').trim()), bars: [...document.querySelectorAll('.wkb')].map(e => e.querySelectorAll('.wbar').length).join(), cap: document.querySelector('.cmp caption').textContent, rows: [...document.querySelectorAll('.cmp tbody th')].map(e => e.textContent), focus: document.activeElement.dataset.v }));
+  ok(wk.cards.length === 2 && wk.cards.every(c => / feeds? a day /.test(c) && / in 7 days$/.test(c)) && wk.bars === '7,7' && wk.cap === 'This week' && wk.rows.includes('Feeding a day'), 'This week: feeds a day for each twin, a bar for each of the 7 days, and the table as a day on average: ' + JSON.stringify(wk));
+  ok(wk.focus === 'week', 'the keyboard stays on This week after it redraws: ' + wk.focus);
+  await P.tap('[data-a="hper"][data-v="yesterday"]');
+  ok(await until(async () => await P.textContent('.cmp caption') === 'Yesterday'), 'Yesterday shows yesterday');
+  await P.tap('[data-a="hper"][data-v="today"]');
+  await P.waitForSelector('[data-a="hper"][data-v="today"][aria-pressed="true"]');
   // "See or change these feeds" opens History at that day, every feed showing
   const sd = await P.getAttribute('[data-a="seeday"]', 'data-v');
   await P.tap('[data-a="seeday"]');
@@ -157,6 +170,27 @@ const barCheck = pg => pg.evaluate(() => {
   await P.tap('[data-a="hist"][data-v="a"]');
   ok(await until(async () => await lanes() === 'Ana'), 'choosing Ana shows only her row in the picture: ' + await lanes());
   await P.tap('[data-a="hist"][data-v="all"]');
+  // long names: in History each name has a line of its own above the twin's feeds, no name breaks inside a word on Now,
+  // and Health's period switch and the twins' choice in History stay on one line
+  await rpc('tf_put_baby', { p: { id: 'a', name: 'Bartholomew' } }); await rpc('tf_put_baby', { p: { id: 'b', name: 'Maximilian' } });
+  await open(P, '#history');
+  await P.waitForSelector('#tl svg .nm');
+  await until(async () => (await lanes()).startsWith('Barth'));
+  const ln = await P.evaluate(() => {
+    const s = document.querySelector('#tl svg'), r = e => e.getBoundingClientRect(), nm = [...s.querySelectorAll('.nm')], cnt = [...s.querySelectorAll('.cnt')], lane = [...s.querySelectorAll('.lane')];
+    const who = document.querySelector('.seg.who'), add = document.querySelector('.tlp [data-a="add"]'), h2 = document.querySelector('.tlp h2');
+    return { names: nm.map(e => e.textContent).join(','), clear: nm.every((e, i) => r(e).right <= r(cnt[i]).left - 4 && r(e).bottom <= r(lane[i]).top), inside: nm.every(e => r(e).left >= r(s).left), who: Math.round(r(who).height), add: !!add && r(add).top < r(h2).bottom && r(add).bottom > r(h2).top };
+  });
+  ok(ln.clear && ln.inside && ln.who <= 52 && ln.add, 'long names in History: each name sits clear of its row and the count, the twins’ choice is one line, and Add is by the heading: ' + JSON.stringify(ln));
+  await open(P);
+  await P.waitForSelector('.card .name');
+  const nl = await P.$$eval('.card .name', els => els.map(e => { const g = document.createRange(); g.selectNodeContents(e); return e.textContent + ':' + new Set([...g.getClientRects()].map(b => Math.round(b.top))).size; }));
+  ok(nl.join(',') === 'Bartholomew:1,Maximilian:1', 'long names on Now stay whole, each on one line: ' + nl.join(','));
+  await open(P, '#health');
+  await P.waitForSelector('.seg[aria-label="Period"]');
+  const hl = await P.evaluate(() => ({ seg: Math.round(document.querySelector('.seg[aria-label="Period"]').getBoundingClientRect().height), spill: [...document.querySelectorAll('.twins .tw, .cmp th, .cmp td')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent.trim()) }));
+  ok(hl.seg <= 52 && !hl.spill.length, 'long names in Health: the period switch is one line and nothing spills out of the cards or the table: ' + JSON.stringify(hl));
+  for (const b of TWINS) await rpc('tf_put_baby', { p: b });
   // and a link from before, to Timeline, opens History
   await open(P, '#timeline');
   await P.waitForSelector('#tl svg .hit');
