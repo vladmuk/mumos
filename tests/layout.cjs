@@ -1,5 +1,5 @@
 // How the screens fit, on a 375px phone, a Pixel (412px) and an iPad, against the local server with a fixed family key:
-// Start both first and biggest with both cards under it, both twins in view while one feeds, one card in view when they feed together, Save and Looks right always in reach
+// Start both first and biggest with both cards under it, both twins in view while one feeds, one card in view when they feed together, Save and Done always in reach
 // in a sheet, a top bar that never runs into itself,
 // the naming screen without tabs, three tabs (Now; Health with Today, Yesterday and This week; History with the last 24 hours on top), long names that fit, and a page that stays light.
 const { chromium } = require('playwright');
@@ -87,14 +87,13 @@ const barCheck = pg => pg.evaluate(() => {
       const solo = await pg.evaluate(() => ({ both: !!document.querySelector('[data-a="both"]'), ben: document.querySelector('.card [data-a="start"][data-b="b"]').className, text: document.querySelector('.card [data-a="start"][data-b="b"]').innerText.replace(/\s+/g, ' ') }));
       ok(!solo.both && solo.ben === 'go' && /^Start feed/.test(solo.text), 'with Ana feeding there is no Start both, and Ben’s own Start is the big one: ' + JSON.stringify(solo));
     }
-    // a bottle adds the row of amounts
+    // a bottle: the same rows, and no amounts until it ends
     await pg.tap('[data-a="type"][data-k="bottle"][data-v="bm"]');
-    await pg.waitForSelector('.card .mls');
+    await pg.waitForSelector('.card [data-a="type"][data-v="bm"][aria-pressed="true"]');
     r = await benBox(pg);
-    ok(name === 'Pixel' ? r.card.bottom <= r.tabs : r.dial.bottom <= r.tabs, name + ': with a bottle on Ana’s card, Ben’s ' + (name === 'Pixel' ? 'card' : 'ring') + ' is still in view: ' + JSON.stringify(r));
+    // (the undo message after the tap sits in the top bar for a few seconds, so on the smaller phones it is Ben's ring that must stay in view)
+    ok((name === 'Pixel' ? r.card.bottom <= r.tabs : r.dial.bottom <= r.tabs) && !(await pg.$('.card .stp')), name + ': with a bottle on Ana’s card, no amounts on it, and Ben’s ' + (name === 'Pixel' ? 'card' : 'ring') + ' is still in view: ' + JSON.stringify(r));
     if (name === '375 phone') {
-      const ml = await pg.$$eval('.card .mls [data-a="ml"]', els => els.map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.top), +b.width.toFixed(1)]; }));
-      ok(new Set(ml.map(b => b[0])).size === 1 && ml.every(b => b[1] >= 44), 'the six amounts fit on one row, each at least 44px wide: ' + JSON.stringify(ml));
       const notes = await pg.$eval('.card.feeding .notes', e => ({ h: e.clientHeight, sw: e.scrollWidth, cw: e.clientWidth }));
       ok(notes.sw > notes.cw && notes.h < 60, 'the notes are one row that scrolls sideways: ' + JSON.stringify(notes));
     }
@@ -227,7 +226,7 @@ const barCheck = pg => pg.evaluate(() => {
   ok(/Synced/.test(await T.textContent('#toast')), 'a tap on the dot says what it means: ' + await T.textContent('#toast'));
   await nc.setOffline(true);
   await T.tap('.card [data-a="stop"]');
-  // Stop asks to check the times; Undo shows once they look right
+  // Stop opens the sheet; Undo shows once it is done
   await T.tap('#sheet [data-a="dok"]');
   ok(await until(async () => /Offline · 1 to send/.test(await T.textContent('#sync')) && !(await barCheck(T)).quiet, 30000), 'offline: the bar says so, in words');
   await T.waitForSelector('#undoBtn:not([hidden])', { timeout: 20000 });
@@ -246,19 +245,43 @@ const barCheck = pg => pg.evaluate(() => {
   let du = await inView();
   ok(du.cards === 1 && du.top >= 0 && du.bottom <= du.tabs, 'fed together: one card for both, all of it in view above the tabs: ' + JSON.stringify(du));
   await J.tap('.card.duo [data-a="tmilk"][data-v="bm"]');
-  await J.waitForSelector('.card.duo .mls');
-  const dml = await J.$$eval('.card.duo .mls [data-a="tml"]', els => els.map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.top), +b.width.toFixed(1)]; }));
-  ok(new Set(dml.map(b => b[0])).size === 1 && dml.every(b => b[1] >= 44), 'a bottle for both: the six amounts fit on one row, each at least 44px wide: ' + JSON.stringify(dml));
+  await J.waitForSelector('.card.duo [data-a="tmilk"][data-v="bm"][aria-pressed="true"]');
   du = await inView();
-  ok(du.bottom <= du.tabs, 'and the card is still all in view: ' + JSON.stringify(du));
+  ok(du.bottom <= du.tabs && !(await J.$('.card.duo .stp')), 'a bottle for both: no amounts until they finish, and the card is still all in view: ' + JSON.stringify(du));
   const dn = await J.$eval('.card.duo .notes', e => ({ h: e.clientHeight, sw: e.scrollWidth, cw: e.clientWidth }));
   ok(dn.sw > dn.cw && dn.h < 60, 'its notes are one row that scrolls sideways: ' + JSON.stringify(dn));
   await J.tap('.card.duo [data-a="stopBoth"]');
   await J.waitForSelector('#sheet [data-a="dok"]');
   const ck = await J.evaluate(() => { const b = document.querySelector('#sheet [data-a="dok"]').getBoundingClientRect(); return { pinned: !!document.querySelector('#sheet .sh-foot [data-a="dok"]'), top: Math.round(b.top), bottom: Math.round(b.bottom), vh: innerHeight }; });
-  ok(ck.pinned && ck.top >= 0 && ck.bottom <= ck.vh, 'Stop asks to check the times, with Looks right pinned in reach: ' + JSON.stringify(ck));
+  ok(ck.pinned && ck.top >= 0 && ck.bottom <= ck.vh, 'Stop opens the sheet, with Done pinned in reach: ' + JSON.stringify(ck));
+  // the sheet for both: how long, the type, and an amount for each twin, all of it in view, each − value + on one line
+  const sheetFit = () => J.evaluate(() => {
+    const r = e => e.getBoundingClientRect(), si = document.querySelector('#sheet .sheet-in'), R = r(si);
+    return { scrolls: si.scrollHeight > si.clientHeight + 1, rows: [...si.querySelectorAll('.stp')].map(e => Math.round(r(e).height)), amounts: [...si.querySelectorAll('[id^="dM"][id$="v"]')].map(e => e.textContent).join(','),
+      out: [...si.querySelectorAll('.opts *')].filter(e => r(e).right > R.right - 8 || r(e).left < R.left).map(e => e.className || e.tagName).slice(0, 4),
+      cut: [...si.querySelectorAll('.chip, .chip > span, .gl .nm1, .sv')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent).slice(0, 4) };
+  });
+  let sf = await sheetFit();
+  ok(!sf.scrolls && sf.rows.length === 3 && sf.rows.every(h => h <= 52) && sf.amounts === '80 ml,80 ml' && !sf.out.length && !sf.cut.length, 'the sheet for both fits a 375 phone: three − and + rows on one line each, 80 ml for each twin: ' + JSON.stringify(sf));
   await J.tap('#sheet [data-a="dok"]');
   await J.waitForSelector('#sheet', { state: 'hidden' });
+  // long names: on the card and on the sheet, "Bartholomew left, Maximilian right" goes on two lines rather than off the edge
+  await rpc('tf_put_baby', { p: { id: 'a', name: 'Bartholomew' } }); await rpc('tf_put_baby', { p: { id: 'b', name: 'Maximilian' } });
+  await open(J);
+  await J.waitForSelector('[data-a="both"]');
+  await J.tap('[data-a="both"]');
+  await J.waitForSelector('.card.duo [data-a="tside"]');
+  const duoFit = await J.evaluate(() => {
+    const r = e => e.getBoundingClientRect(), c = document.querySelector('.card.duo'), C = r(c);
+    return { out: [...c.querySelectorAll('[data-a="tside"]')].filter(e => r(e).right > C.right - 8).map(e => e.textContent), cut: [...c.querySelectorAll('[data-a="tside"], [data-a="tside"] > span')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent) };
+  });
+  ok(!duoFit.out.length && !duoFit.cut.length, 'long names on the card for both: each choice of sides stays inside the card, no name cut: ' + JSON.stringify(duoFit));
+  await J.tap('.card.duo [data-a="stopBoth"]');
+  await J.waitForSelector('#sheet [data-a="dok"]');
+  sf = await sheetFit();
+  ok(!sf.out.length && !sf.cut.length && sf.rows.every(h => h <= 52), 'long names on the sheet for both: nothing runs off it or is cut: ' + JSON.stringify(sf));
+  await J.tap('#sheet [data-a="dok"]');
+  for (const b of TWINS) await rpc('tf_put_baby', { p: b });
   await dc.close();
 
   // 9. naming the twins: no tabs, settings or status before there are twins to show

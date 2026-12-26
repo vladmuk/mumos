@@ -64,9 +64,9 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   await B.page.click('.card.feeding [data-a="stop"]');
   ok(!(await cardState(B, 'a') || '').includes('feeding'), 'B: stopped at once');
   ok(await until(async () => !(await cardState(A, 'a') || '').includes('feeding'), 20000), 'A: sees the stop');
-  ok(/Leo fed /.test(await B.page.textContent('#sheet h2')), 'B: Stop asks to check the times');
+  ok(/Leo’s feed/.test(await B.page.textContent('#sheet h2')), 'B: Stop opens the sheet for Leo’s feed');
   await B.page.click('#sheet [data-a="dok"]');
-  ok(await B.page.isHidden('#sheet'), 'B: Looks right closes it');
+  ok(await B.page.isHidden('#sheet'), 'B: Done closes it');
 
   // 5. start both on B, stop both on A
   await B.page.click('[data-a="both"]');
@@ -76,18 +76,21 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   ok(sides.length === 2 && sides[0].side && sides[1].side && sides[0].side !== sides[1].side && sides[0].t, 'tandem feeds use opposite sides: ' + JSON.stringify(sides));
   // one tap on the together card sets both
   await A.page.click('.card.duo [data-a="tmilk"][data-v="formula"]');
-  await A.page.click('.card.duo [data-a="tml"][data-v="80"]');
-  ok(await until(async () => { const r = await sql("select milk, ml from feeds where end_ms is null and not deleted"); return r.length === 2 && r.every(x => x.milk === 'formula' && x.ml === 80); }), 'formula and 80 ml saved for both');
+  ok(await until(async () => { const r = await sql("select milk, ml from feeds where end_ms is null and not deleted"); return r.length === 2 && r.every(x => x.milk === 'formula' && x.ml === null); }), 'formula saved for both, the amount left for when they finish');
   await A.page.click('.card.duo [data-a="stopBoth"]');
   ok(await until(async () => (await B.page.$$('.card.feeding')).length === 0, 20000), 'B: both stopped');
-  // started earlier than they tapped: move both starts back 30 minutes and 5 more
-  const st0 = (await sql("select start_ms from feeds where tandem is not null and not deleted order by baby")).map(r => +r.start_ms);
-  await A.page.click('#sheet [data-a="dstart"][data-v="-30"]');
-  await A.page.click('#sheet [data-a="dstart"][data-v="5"]');
-  ok(await until(async () => { const r = (await sql("select start_ms from feeds where tandem is not null and not deleted order by baby")).map(r => +r.start_ms); return r.length === 2 && r.every((x, i) => st0[i] - x === 25 * 60000); }), 'both starts moved 25 minutes earlier');
-  // the length is the gap between the clock times shown, so a feed that crossed a minute reads 26m
-  ok(/Leo and Max fed 2[56]m/.test(await A.page.textContent('#sheet h2')), 'the check shows about 25m: ' + await A.page.textContent('#sheet h2'));
-  ok(await A.page.isDisabled('#sheet [data-a="dend"][data-v="5"]'), 'the end cannot go past now');
+  ok(/Leo and Max’s feed/.test(await A.page.textContent('#sheet h2')), 'A: one sheet for the two of them: ' + await A.page.textContent('#sheet h2'));
+  // an amount for each twin, both starting at 80 ml
+  const tml = () => sql("select ml from feeds where tandem is not null and not deleted order by baby").then(r => r.map(x => x.ml).join(','));
+  ok(await until(async () => await tml() === '80,80'), 'both bottles saved at 80 ml when stopped');
+  await A.page.click('#sheet [aria-describedby="dM0v"][data-v="-1"]');
+  await A.page.click('#sheet [aria-describedby="dM1v"][data-v="1"]');
+  ok(await until(async () => await tml() === '70,90'), 'Leo − 10 and Max + 10: 70 ml and 90 ml: ' + await tml());
+  // started before they tapped Start: + moves both starts back, 5 minutes a tap, and the end stays at Stop
+  const t0 = (await sql("select start_ms, end_ms from feeds where tandem is not null and not deleted order by baby")).map(r => [+r.start_ms, +r.end_ms]);
+  for (let i = 0; i < 5; i++) await A.page.click('#sheet [data-a="dlen"][data-v="1"]');
+  ok(await until(async () => { const r = (await sql("select start_ms, end_ms from feeds where tandem is not null and not deleted order by baby")).map(r => [+r.start_ms, +r.end_ms]); return r.length === 2 && r.every((x, i) => Math.floor(x[1] / 6e4) - Math.floor(x[0] / 6e4) === 25 && x[1] === t0[i][1]); }), 'five taps on +: both 25 minutes, started earlier, the end still at Stop');
+  ok(/^25m/.test(await A.page.textContent('#dLv')), 'the sheet shows 25m: ' + await A.page.textContent('#dLv'));
   await A.page.click('#sheet [data-a="dok"]');
 
   // 6. offline on A: change waits in the outbox, then syncs
@@ -99,6 +102,7 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   await A.page.evaluate(() => dispatchEvent(new Event('online')));
   ok(await until(async () => (await cardState(B, 'b') || '').includes('feeding'), 25000), 'B sees it once A is back online');
   await A.page.click('.card.feeding [data-a="stop"]');
+  ok(await A.page.textContent('#dM0v') === '90 ml', 'Max’s next bottle starts at 90 ml, what he had last time: ' + await A.page.textContent('#dM0v'));
   await A.page.click('#sheet [data-a="dok"]');
 
   // 7. reload A: opens straight from this phone's copy

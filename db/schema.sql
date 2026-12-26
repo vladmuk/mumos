@@ -54,7 +54,7 @@ create table if not exists public.feeds (
   primary key (family_id, id)
 );
 create index if not exists feeds_by_update on public.feeds (family_id, updated_at);
--- How much a bottle feed was, in ml (the buttons offer 70 to 110).
+-- How much a bottle feed was, in ml (set when it ends: 80 to start, then 10 ml a tap).
 alter table public.feeds add column if not exists ml int check (ml is null or ml between 1 and 1000);
 
 -- Weights, entered about once a week. Kept like feeds: soft-deleted, synced by updated_at.

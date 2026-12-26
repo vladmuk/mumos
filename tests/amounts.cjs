@@ -29,57 +29,79 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   for (const p of [A, B]) { await p.goto(BASE + '/?join=' + KEY); await p.waitForSelector('.card [data-a="start"][data-b="a"]', { timeout: 15000 }); }
   const feedRow = async () => (await sql("select ml, milk, kind, start_ms, end_ms from feeds where baby = 'a'"))[0];
 
-  // 1. a bottle with an amount, on the live card
+  // 1. a bottle: nothing to pick while feeding; the sheet after Stop opens on 80 ml, and − and + move it 10 ml
   await A.tap('.card [data-a="start"][data-b="a"]');
   await A.waitForSelector('[data-a="stop"]');
-  ok(!(await A.$('.mls')), 'no amount buttons while it is a breast feed');
   await A.tap('[data-a="type"][data-k="bottle"][data-v="formula"]');
-  await A.waitForSelector('.mls [data-a="ml"]');
-  const labels = await A.$$eval('.mls [data-a="ml"]', els => els.map(e => e.textContent));
-  ok(labels.join(',') === '70,75,80,90,100,110', 'amount buttons: ' + labels.join(','));
-  const boxes = await A.$$eval('.mls [data-a="ml"]', els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top), r.width, r.height]; }));
-  ok(new Set(boxes.map(b => b[0])).size === 1, 'all six fit on one row of a 375px phone');
-  ok(boxes.every(b => b[1] >= 44 && b[2] >= 44), 'each is at least 44px square: ' + JSON.stringify(boxes[0]));
-  await A.tap('[data-a="ml"][data-v="90"]');
-  ok(await A.getAttribute('[data-a="ml"][data-v="90"]', 'aria-pressed') === 'true', '90 shows as chosen');
-  ok(await until(async () => { const r = await feedRow(); return r.ml === 90 && r.milk === 'formula'; }), 'saved: 90 ml of formula');
-  await A.tap('[data-a="ml"][data-v="90"]');
-  ok(await until(async () => (await feedRow()).ml === null), 'tapping the chosen amount again clears it');
-  await A.tap('[data-a="ml"][data-v="110"]');
-  ok(await until(async () => (await feedRow()).ml === 110), 'saved: 110 ml');
-  // a phone still on the old page sends no amount when it saves the feed: the amount stays
-  const r0 = await feedRow();
-  const old = await rpc('tf_put_feed', { p: { id: (await sql("select id from feeds where baby = 'a'"))[0].id, baby: 'a', start: +r0.start_ms, end: null, kind: 'bottle', milk: 'formula', note: 'sleepy' } });
-  ok(old.status === 200 && (await feedRow()).ml === 110, 'a save without an amount (an older phone) keeps 110 ml');
-
-  // 2. stop, then change how long it took, straight from the toast
-  await A.waitForTimeout(400);
+  ok(await until(async () => (await feedRow()).milk === 'formula'), 'saved: a bottle of formula');
+  ok(!(await A.$('.card .stp')) && !(await A.$('.card [data-a="ml"]')), 'no amount on the feeding card: it is set when the feed ends');
+  // it started 25 minutes before Start was tapped
+  for (let i = 0; i < 5; i++) await A.tap('.card [data-a="earlier"]');
+  await A.waitForTimeout(300);
   await A.tap('[data-a="stop"]');
   await A.waitForSelector('#sheet [data-a="dok"]');
-  ok(await A.getAttribute('#sheet [data-a="dml"][data-v="110"]', 'aria-pressed') === 'true', 'the time check shows 110 ml');
+  ok(await A.textContent('#sheet h2') === 'Ana’s feed', 'Stop opens the sheet: ' + await A.textContent('#sheet h2'));
+  const amt = () => A.$eval('#dM0v', e => e.textContent);
+  ok(await amt() === '80 ml', 'a first bottle opens on 80 ml: ' + await amt());
+  ok(await until(async () => (await feedRow()).ml === 80), 'and 80 ml is saved with the feed, with nothing tapped');
+  const sb = await A.$$eval('#sheet .sb', els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
+  ok(sb.length === 4 && sb.every(b => b[0] >= 44 && b[1] >= 44), 'just − and + for how long and for the amount, each at least 44px: ' + JSON.stringify(sb));
+  for (let i = 0; i < 3; i++) await A.tap('#sheet [data-a="dml"][data-v="1"]');
+  ok(await amt() === '110 ml', 'three taps on + make 110 ml: ' + await amt());
+  ok(await A.evaluate(() => document.activeElement && document.activeElement.dataset.a === 'dml' && document.activeElement.dataset.v === '1'), 'focus stays on +');
+  await A.tap('#sheet [data-a="dml"][data-v="-1"]');
+  ok(await amt() === '100 ml', 'a tap on − makes 100 ml: ' + await amt());
+  await A.tap('#sheet [data-a="dml"][data-v="1"]');
+  ok(await until(async () => (await feedRow()).ml === 110), 'saved: 110 ml');
+  // the feed type is on the sheet too; the breast and back keeps the amount
+  await A.tap('#sheet [data-a="dtype"][data-k="breast"][data-v="L"]');
+  ok(!(await A.$('#dM0v')) && await until(async () => { const r = await feedRow(); return r.kind === 'breast' && r.ml === null; }), 'Left: a breast feed, with no amount');
+  await A.tap('#sheet [data-a="dtype"][data-k="bottle"][data-v="formula"]');
+  ok(await amt() === '110 ml' && await until(async () => { const r = await feedRow(); return r.kind === 'bottle' && r.milk === 'formula' && r.ml === 110; }), 'Formula again: back to 110 ml');
+  // how long: shorter means it ended before Stop, longer that it started before Start, and − undoes +
+  const r0 = await feedRow(), S0 = +r0.start_ms, E0 = +r0.end_ms, lenM = r => Math.floor(+r.end_ms / 6e4) - Math.floor(+r.start_ms / 6e4), L0 = lenM(r0);
+  const lenNow = () => A.$eval('#dLv', e => e.firstChild.textContent);
+  ok(L0 >= 25 && L0 <= 26 && await lenNow() === L0 + 'm', 'the sheet shows how long it was: ' + await lenNow());
+  const down = Math.ceil(L0 / 5) * 5 - 5, up = Math.floor(L0 / 5) * 5 + 5;
+  await A.tap('#sheet [data-a="dlen"][data-v="-1"]');
+  ok(await until(async () => { const r = await feedRow(); return +r.start_ms === S0 && lenM(r) === down && +r.end_ms < E0; }) && await lenNow() === down + 'm', '−: ' + down + 'm, it ended before Stop and the start stays');
+  await A.tap('#sheet [data-a="dlen"][data-v="1"]');
+  ok(await until(async () => { const r = await feedRow(); return +r.start_ms === S0 && +r.end_ms === E0; }), '+ puts it back as it was stopped');
+  await A.tap('#sheet [data-a="dlen"][data-v="1"]');
+  ok(await until(async () => { const r = await feedRow(); return +r.end_ms === E0 && lenM(r) === up; }) && await lenNow() === up + 'm', '+ again: ' + up + 'm, it started before Start and the end stays at Stop');
+  const sub = await A.$eval('#dLv small', e => e.textContent);
+  ok(/^\d{1,2}:\d\d to \d{1,2}:\d\d$/.test(sub), 'the times are under it: ' + sub);
+  await A.tap('#sheet [data-a="dlen"][data-v="-1"]');
+  ok(await until(async () => { const r = await feedRow(); return +r.start_ms === S0 && +r.end_ms === E0; }), 'and − puts it back again');
+  // a phone still on the old page sends no amount when it saves the feed: the amount stays
+  const old = await rpc('tf_put_feed', { p: { id: (await sql("select id from feeds where baby = 'a'"))[0].id, baby: 'a', start: S0, end: E0, kind: 'bottle', milk: 'formula', note: 'sleepy' } });
+  ok(old.status === 200 && (await feedRow()).ml === 110, 'a save without an amount (an older phone) keeps 110 ml');
+
+  // 2. Done, then change how long it took, straight from the toast
   await A.tap('#sheet [data-a="dok"]');
   await A.waitForSelector('#toast [data-a="edit"]');
-  ok(/^Ana fed /.test(await A.textContent('#toast span')), 'toast after Stop: ' + await A.textContent('#toast'));
+  ok(/^Ana fed /.test(await A.textContent('#toast span')), 'toast after Done: ' + await A.textContent('#toast'));
   await A.tap('#toast [data-a="edit"]');
   await A.waitForSelector('#sheet [data-a="sadj"]');
   ok(await A.isHidden('#toast'), 'the toast closes when the sheet opens');
-  ok(await A.getAttribute('#sheet [data-a="sml"][data-v="110"]', 'aria-pressed') === 'true', 'the sheet shows 110 ml');
+  ok(await A.textContent('#shMlv') === '110 ml', 'the edit sheet shows 110 ml, with the same − and +');
   const len = () => A.textContent('#shL').then(t => t.trim());
   const m0 = parseInt(await len(), 10);
-  ok(m0 >= 0 && m0 < 2, 'how long it took: ' + await len());
+  ok(m0 === L0, 'how long it took: ' + await len());
   await A.tap('#sheet [data-a="sadj"][data-v="5"]');
   await A.tap('#sheet [data-a="sadj"][data-v="5"]');
-  ok(await len() === (m0 + 10) + 'm', 'two taps on +5 min: ' + await len());
-  ok(await A.evaluate(() => document.activeElement && document.activeElement.dataset.a === 'sadj'), 'focus stays on the +5 min button');
+  ok(await len() === (m0 + 10) + 'm', 'two taps on + add 10 minutes: ' + await len());
+  ok(await A.evaluate(() => document.activeElement && document.activeElement.dataset.a === 'sadj'), 'focus stays on +');
   await A.tap('#sheet [data-a="sadj"][data-v="-5"]');
-  ok(await len() === (m0 + 5) + 'm', 'one tap on −5 min: ' + await len());
+  ok(await len() === (m0 + 5) + 'm', 'one tap on − takes 5 off: ' + await len());
   await A.tap('#sheet [data-a="sdur"][data-v="20"]');
   ok(await len() === '20m', 'the 20 min button: ' + await len());
   const ends = await A.evaluate(() => [document.getElementById('shS').value, document.getElementById('shE').value]);
   await A.tap('#sheet [data-a="ssave"]');
   ok(await until(async () => { const r = await feedRow(); return Math.round((r.end_ms - r.start_ms) / 60000) === 20; }), 'saved: the feed lasted 20 minutes');
   const r1 = await feedRow();
-  ok(Math.abs(Date.now() - r1.end_ms) < 90000, 'it ends when Stop was pressed and starts 20 minutes before (' + ends.join(' to ') + ')');
+  const shown = await A.evaluate(v => new Date(v).getTime(), ends[0]);
+  ok(Math.floor(+r1.start_ms / 6e4) * 6e4 === shown, 'it starts as the sheet showed and ends 20 minutes after (' + ends.join(' to ') + ')');
   ok(r1.ml === 110, 'the amount is kept');
   // typing an end time updates how long, as you type
   await A.tap('.card .facts [data-a="edit"]');
@@ -93,7 +115,7 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   const facts = await A.textContent('.card .facts');
   ok(/Bottle · formula · 110 ml · 20m/.test(facts), 'the card shows the last feed: ' + facts.replace(/\s+/g, ' '));
   const sg = await A.textContent('.card [data-a="start"][data-b="a"]');
-  ok(/Bottle · formula/.test(sg) && !/ml/.test(sg), 'the next feed suggests a bottle of formula, with no amount chosen for you: ' + sg);
+  ok(/Bottle · formula/.test(sg) && !/ml/.test(sg), 'the next feed suggests a bottle of formula, and leaves the amount for when it ends: ' + sg);
   ok(await until(async () => /110 ml/.test(await B.textContent('.card')), 25000), 'the iPad shows the amount after it syncs');
 
   // 4. Health: milk from bottles

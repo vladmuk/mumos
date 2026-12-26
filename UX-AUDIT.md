@@ -10,6 +10,7 @@ A review of every screen for how it looks and how it works at 3am, and of the pr
 - **Three tabs instead of four.** Timeline and History are one tab, History: the last 24 hours as a picture on top, then every feed by day, each with a chevron to show it opens. A tap on a feed in the picture opens it to change. Summary is now Health, the hub for numbers: the day's feeding with the twins side by side, a new Fed together row (it replaces the In sync panel), then the weights, with room for more. "See or change these feeds" goes from Health to that day in History. Old links to Summary and Timeline open the new tabs. The checks below describe the four tabs as they were.
 - **Long names fit, and Health is simpler to read.** In History's picture each twin's name has its own line above their feeds, so a longer name no longer runs into them, and the choice of twin is one switch with Add beside the picture's heading. On Now a long name never breaks inside a word. Health has three choices instead of fourteen days: Today, Yesterday and This week. Each twin has a card in their colour, with their feeds as small bars coloured by kind, or for the week how many a day and a bar for each day. The weights have the same cards, with the change since last time, about how much a day, a marker on each latest weighing, and each change in the table. Checked with long names on a 375px phone, a Pixel and an iPad, and in `tests/layout.cjs`.
 - **Longest at night, and how fast they are growing.** Health has a row for each twin's longest stretch between feeds at night, between 7pm and 7am, with when it was, for example 23:30 to 3:40. Today shows last night, and This week names the night. A gap of more than 12 hours is left out, as it is a gap in the log. Each weight card says about how many grams a day and whether that is up or down on the time before, for example "About 38 g a day, up from 31 last time", in grams a day so weighings 6 and 8 days apart compare fairly. On a phone the two weight cards sit one under the other, so each line fits.
+- **A smaller sheet after Stop.** Three things: how long, with − and + (5 minutes a tap, the times underneath), the feed type, and for a bottle the amount, with − and + (10 ml a tap). A bottle starts at 80 ml, then at what that twin had last time, so as they grow you move it once. More time means the feed started before Start was tapped, less that it ended before Stop, so − straight after + puts it back. Fed together, each twin has their own amount. The six amount buttons are gone from the feeding cards, and the edit sheet uses the same − and +. With long names, "Ana left, Ben right" goes on two lines instead of running off the card.
 
 ## How it was checked
 
@@ -38,7 +39,7 @@ A review of every screen for how it looks and how it works at 3am, and of the pr
 
 - One tap starts or stops a feed, with the side to use next on the button. Start both, then one card and one Stop while they feed together.
 - Undo for 5 minutes, and Change on the message after Stop, for the length or the amount.
-- Every button is at least 44px, including the six amounts on a 375px phone.
+- Every button is at least 44px on a 375px phone, and − and + are 48px.
 - Contrast passes by day and at night, with fallbacks for phones without blur, and for reduced transparency and reduced motion.
 
 ## The product
@@ -46,7 +47,7 @@ A review of every screen for how it looks and how it works at 3am, and of the pr
 ### What it does well
 
 1. **Who's next, and when.** A ring per baby, the time since the last feed, when the next is due, and reminders on both phones, even locked.
-2. **A feed in one tap, one-handed, at night.** Big Start and Stop, the side to use next, quick notes, amounts in one tap.
+2. **A feed in one tap, one-handed, at night.** Big Start and Stop, the side to use next, quick notes, and the amount with − and + when it ends.
 3. **Two parents, two phones.** The family link or a passkey, a sync every 10 seconds, and changes kept while offline.
 4. **Mistakes are easy to fix.** Undo, Change, Edit, and adding a feed you forgot.
 5. **Something to show the midwife or health visitor.** The day's numbers side by side, weights with a chart, and a CSV of everything.
