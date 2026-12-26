@@ -101,7 +101,7 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   await A.waitForSelector('table.cmp');
   const sumRows = await A.$$eval('.cmp tbody tr', els => els.map(e => [...e.children].map(c => c.textContent.trim())));
   const sumRow = k => sumRows.find(r => r[0] === k) || [];
-  ok(sumRow('Bottle milk')[1] === '110 ml' && sumRow('Per bottle')[1] === '110 ml' && sumRow('Bottle milk')[2] === '–', 'Summary: Ana’s column has bottle milk 110 ml and 110 ml per bottle: ' + JSON.stringify(sumRows));
+  ok(sumRow('Bottle milk')[1] === '110 ml' && !sumRows.some(r => r[0] === 'Per bottle') && sumRow('Bottle milk')[2] === '–', 'Summary: Ana’s column has bottle milk 110 ml, and no per bottle row for a single bottle: ' + JSON.stringify(sumRows));
 
   // 5. weights
   const day = n => A.evaluate(n => { const d = new Date(); d.setDate(d.getDate() - n); const p = x => String(x).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }, n);

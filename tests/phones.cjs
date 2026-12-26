@@ -116,6 +116,9 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   ok(await until(async () => (await sql("select count(*)::int n from feeds where note='big burp'"))[0].n === 1), 'edited note saved');
   await B.page.goto(BASE + '/?join=' + key + '#history');
   ok(await until(async () => (await B.page.textContent('#view')).includes('big burp'), 20000), 'B history shows the note');
+  const pairs = await B.page.$$eval('.hl li.pair', ls => ls.map(l => [...l.querySelectorAll('.hrow')].map(r => r.querySelector('.hn').textContent)));
+  ok(pairs.length >= 1 && pairs.every(p => p.join(',') === 'Leo,Max'), 'History: twins fed together share one entry, a line each: ' + JSON.stringify(pairs));
+  ok(!/together/.test(await B.page.textContent('.hl li.pair')), 'and it doesn’t also say together');
 
   // 9. delete and undo on B
   const before = (await sql('select count(*)::int n from feeds where not deleted'))[0].n;
