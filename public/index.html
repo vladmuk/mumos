@@ -212,6 +212,7 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .dh{display:flex;align-items:baseline;gap:8px;margin:20px 4px 8px;font-size:16px;font-weight:800}
 .hl{list-style:none;margin:0;padding:0;border-radius:20px;overflow:hidden}
 .hl li+li{border-top:1px solid var(--line)}
+.pair .hrow{min-height:50px;padding-block:8px}.pair .hrow:first-child{padding-top:12px}.pair .hrow:last-child{padding-bottom:12px}
 .hrow{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;border:0;background:none;text-align:left;min-height:62px}
 .ht{font-weight:800;font-variant-numeric:tabular-nums;display:grid;line-height:1.2;min-width:58px;white-space:nowrap}
 .ht small{font-weight:600;color:var(--ink2);font-size:13px}
@@ -381,7 +382,7 @@ function stat(b,now){
   return{k:'over',last,due};
 }
 function pillText(s,now){
-  switch(s.k){case 'feed':return 'Feeding';case 'none':return 'No feeds yet';case 'next':return 'Next in '+durUp(s.left);case 'snz':return 'Snoozed · '+durUp(s.left);case 'due':return 'Due now';default:return 'Overdue · '+dur(now-s.due)}
+  switch(s.k){case 'feed':return 'Feeding';case 'none':return 'No feeds yet';case 'next':return 'Due '+clock(s.due)+' · in '+durUp(s.left);case 'snz':return 'Snoozed · '+durUp(s.left);case 'due':return 'Due now';default:return 'Overdue · '+dur(now-s.due)}
 }
 const lastSide=id=>{const f=feedsOf(id).find(f=>f.kind==='breast'&&f.side);return f?f.side:null};
 function suggest(id){
@@ -871,7 +872,7 @@ function cardHTML(b,now){
   return '<article class="card '+s.k+'" '+st+'>'+head+
     '<div class="mid"><div class="dial" aria-hidden="true"><svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="46" class="trk"/><circle cx="56" cy="56" r="46" class="arc" data-d="'+b.id+'" stroke-dasharray="'+CIRC.toFixed(1)+'" stroke-dashoffset="'+(CIRC*(1-p)).toFixed(1)+'"/></svg>'+
     '<div class="lbl">'+(t=>'<div class="'+ringCls(t)+'" data-e="'+b.id+'">'+t+'</div>')(dur(now-L.start))+'<div class="small">since last</div></div></div>'+
-    '<div class="facts"><div><b>Last</b> '+clock(L.start)+' · '+esc(typeLabel(L))+(L.end!=null?' · '+dur(flen(L)):'')+' <button class="lnk" data-a="edit" data-f="'+L.id+'">Change<span class="vh"> '+esc(b.name)+'’s last feed</span></button></div><div><b>Due</b> '+clock(s.due)+'</div>'+
+    '<div class="facts"><div><b>Last</b> '+clock(L.start)+' · '+esc(typeLabel(L))+(L.end!=null?' · '+dur(flen(L)):'')+' <button class="lnk" data-a="edit" data-f="'+L.id+'">Change<span class="vh"> '+esc(b.name)+'’s last feed</span></button></div>'+
     (ls?'<div class="small">Last breast side: '+SIDE[ls]+'</div>':'')+'</div></div>'+go+'</article>';
 }
 // Both twins on one card: one timer, one Stop, and every choice made once for both.
@@ -994,7 +995,7 @@ function summaryHTML(){
     '<section class="panel"><table class="cmp"><caption class="vh">'+esc(dayLabel(S.sumDay))+'</caption><thead><tr><td></td>'+bs.map(b=>'<th scope="col">'+mark(b)+'<span>'+esc(b.name)+'</span></th>').join('')+'</tr></thead><tbody>'+
     row('Feeds',s=>s.n)+(kinds.length>1?kinds.map(([k,l])=>row(l,s=>s[k]||'–','sub')).join(''):'')+
     row('Feeding time',s=>s.n?dur(s.total):'–')+row('Longest gap',s=>s.longest==null?'–':dur(s.longest))+row('Average gap',s=>s.avg==null?'–':dur(s.avg))+
-    (anyMl?row('Bottle milk',s=>s.mlN?s.ml+' ml':'–')+row('Per bottle',s=>s.mlN?Math.round(s.ml/s.mlN)+' ml':'–'):'')+'</tbody></table>'+
+    (anyMl?row('Bottle milk',s=>s.mlN?s.ml+' ml':'–')+(sums.some(s=>s.mlN>1)?row('Per bottle',s=>s.mlN?Math.round(s.ml/s.mlN)+' ml':'–'):''):'')+'</tbody></table>'+
     '<p class="small">Gaps run from the start of one feed to the start of the next.'+(noMl?' '+noMl:'')+'</p></section>'+weightsHTML()+'</div>';
 }
 
@@ -1114,15 +1115,24 @@ function historyHTML(){
   const ends=new Set(bs.map(b=>{const l=feedsOf(b.id)[0];return l&&l.id})),per=new Map();
   for(const f of fs){const d=day0(f.start);per.set(d,(per.get(d)||0)+1)}
   const limit=S.histAll?-Infinity:addDays(day0(now),-13);
+  // Twins fed together share one entry: the time once, a line for each.
+  const tw=new Map();if(S.hist==='all')for(const f of fs)if(f.tandem)tw.set(f.tandem,(tw.get(f.tandem)||[]).concat(f));
+  const done=new Set();
+  const line=(f,time,pair)=>{const stale=f.end==null&&!ends.has(f.id);
+    return '<button class="hrow" data-a="edit" data-f="'+esc(f.id)+'"><span class="ht">'+(time?clock(f.start)+'<small>'+(f.end!=null?'– '+clock(f.end):stale?'no end time':'feeding')+'</small>':'')+'</span>'+
+      '<span class="hm"><span class="hn"><span class="dot" style="'+cv(bcolor(f.baby))+'"></span>'+esc(bname(f.baby))+'</span><span class="small">'+esc(typeLabel(f))+(f.tandem&&S.hist!=='all'?' · together':'')+(f.note?' · '+esc(f.note):'')+'</span></span>'+
+      '<span class="hd"'+(f.end==null&&!stale?' data-ld="'+esc(f.id)+'"':'')+'>'+(stale?'fix':dur(flen(f,now)))+'</span></button>'};
   for(const f of fs){
+    if(done.has(f.id))continue;
     const d=day0(f.start);
     if(d<limit&&shown&&d!==cur)break;
     if(d!==cur){if(open)h+='</ul>';cur=d;open=true;const n=per.get(d);h+='<h2 class="dh">'+esc(dayLabel(d))+'<span class="small">'+n+(n===1?' feed':' feeds')+'</span></h2><ul class="hl">'}
-    shown++;
-    const stale=f.end==null&&!ends.has(f.id);
-    h+='<li><button class="hrow" data-a="edit" data-f="'+esc(f.id)+'"><span class="ht">'+clock(f.start)+'<small>'+(f.end!=null?'– '+clock(f.end):stale?'no end time':'feeding')+'</small></span>'+
-      '<span class="hm"><span class="hn"><span class="dot" style="'+cv(bcolor(f.baby))+'"></span>'+esc(bname(f.baby))+'</span><span class="small">'+esc(typeLabel(f))+(f.tandem?' · together':'')+(f.note?' · '+esc(f.note):'')+'</span></span>'+
-      '<span class="hd"'+(f.end==null&&!stale?' data-ld="'+esc(f.id)+'"':'')+'>'+(stale?'fix':dur(flen(f,now)))+'</span></button></li>';
+    const pr=f.tandem&&tw.get(f.tandem);
+    if(pr&&pr.length===2&&day0(pr[1].start)===d){
+      const [x,y]=bs.findIndex(b=>b.id===pr[0].baby)<=bs.findIndex(b=>b.id===pr[1].baby)?pr:[pr[1],pr[0]];
+      pr.forEach(z=>done.add(z.id));shown+=2;
+      h+='<li class="pair">'+line(x,true,true)+line(y,fm(y.start)!==fm(x.start),true)+'</li>';
+    }else{shown++;h+='<li>'+line(f,true,false)+'</li>'}
   }
   if(open)h+='</ul>';
   if(shown<fs.length)h+='<p style="text-align:center;margin-top:16px"><button class="chip" data-a="older">Show older feeds</button></p>';
