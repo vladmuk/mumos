@@ -1,4 +1,4 @@
-// Amounts on bottle feeds, changing how long a feed took, and weekly weights,
+// Amounts on bottle feeds, when a feed started and how long it took, and weekly weights,
 // on a phone (375px) and an iPad, against the local server with a fixed family key.
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -45,7 +45,7 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   ok(await amt() === '80 ml', 'a first bottle opens on 80 ml: ' + await amt());
   ok(await until(async () => (await feedRow()).ml === 80), 'and 80 ml is saved with the feed, with nothing tapped');
   const sb = await A.$$eval('#sheet .sb', els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
-  ok(sb.length === 4 && sb.every(b => b[0] >= 44 && b[1] >= 44), 'just − and + for how long and for the amount, each at least 44px: ' + JSON.stringify(sb));
+  ok(sb.length === 4 && sb.every(b => b[0] >= 44 && b[1] >= 44), 'just − and + for when it started and for the amount, each at least 44px: ' + JSON.stringify(sb));
   for (let i = 0; i < 3; i++) await A.tap('#sheet [data-a="dml"][data-v="1"]');
   ok(await amt() === '110 ml', 'three taps on + make 110 ml: ' + await amt());
   ok(await A.evaluate(() => document.activeElement && document.activeElement.dataset.a === 'dml' && document.activeElement.dataset.v === '1'), 'focus stays on +');
@@ -58,20 +58,23 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   ok(!(await A.$('#dM0v')) && await until(async () => { const r = await feedRow(); return r.kind === 'breast' && r.ml === null; }), 'Left: a breast feed, with no amount');
   await A.tap('#sheet [data-a="dtype"][data-k="bottle"][data-v="formula"]');
   ok(await amt() === '110 ml' && await until(async () => { const r = await feedRow(); return r.kind === 'bottle' && r.milk === 'formula' && r.ml === 110; }), 'Formula again: back to 110 ml');
-  // how long: shorter means it ended before Stop, longer that it started before Start, and − undoes +
-  const r0 = await feedRow(), S0 = +r0.start_ms, E0 = +r0.end_ms, lenM = r => Math.floor(+r.end_ms / 6e4) - Math.floor(+r.start_ms / 6e4), L0 = lenM(r0);
-  const lenNow = () => A.$eval('#dLv', e => e.firstChild.textContent);
-  ok(L0 >= 25 && L0 <= 26 && await lenNow() === L0 + 'm', 'the sheet shows how long it was: ' + await lenNow());
-  const down = Math.ceil(L0 / 5) * 5 - 5, up = Math.floor(L0 / 5) * 5 + 5;
-  await A.tap('#sheet [data-a="dlen"][data-v="-1"]');
-  ok(await until(async () => { const r = await feedRow(); return +r.start_ms === S0 && lenM(r) === down && +r.end_ms < E0; }) && await lenNow() === down + 'm', '−: ' + down + 'm, it ended before Stop and the start stays');
-  await A.tap('#sheet [data-a="dlen"][data-v="1"]');
-  ok(await until(async () => { const r = await feedRow(); return +r.start_ms === S0 && +r.end_ms === E0; }), '+ puts it back as it was stopped');
-  await A.tap('#sheet [data-a="dlen"][data-v="1"]');
-  ok(await until(async () => { const r = await feedRow(); return +r.end_ms === E0 && lenM(r) === up; }) && await lenNow() === up + 'm', '+ again: ' + up + 'm, it started before Start and the end stays at Stop');
-  const sub = await A.$eval('#dLv small', e => e.textContent);
-  ok(/^\d{1,2}:\d\d to \d{1,2}:\d\d$/.test(sub), 'the times are under it: ' + sub);
-  await A.tap('#sheet [data-a="dlen"][data-v="-1"]');
+  // when it started: − moves the start to the 5 minutes before on the clock, + to the 5 after, the end stays at Stop,
+  // and + straight after − puts it back
+  const mn = t => Math.floor(t / 6e4), r0 = await feedRow(), S0 = +r0.start_ms, E0 = +r0.end_ms, lenM = r => mn(+r.end_ms) - mn(+r.start_ms), L0 = lenM(r0);
+  const startNow = () => A.$eval('#dS0v', e => e.firstChild.textContent), lenSub = () => A.$eval('#dS0v small', e => e.textContent);
+  const hhmm = m => A.evaluate(t => new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(t), m * 6e4);
+  ok(L0 >= 25 && L0 <= 26 && await A.textContent('#dS0') === 'Started' && await startNow() === await hhmm(mn(S0)), 'the sheet shows when it started: ' + await startNow());
+  ok(await lenSub() === L0 + 'm feed', 'with how long it was under it: ' + await lenSub());
+  const down = Math.ceil(mn(S0) / 5) * 5 - 5, up = Math.floor(mn(S0) / 5) * 5 + 5;
+  await A.tap('#sheet [data-a="dstart"][data-v="-1"]');
+  ok(await until(async () => { const r = await feedRow(); return mn(+r.start_ms) === down && +r.end_ms === E0; }) && await startNow() === await hhmm(down), '−: it started at ' + await hhmm(down) + ', on the 5 minutes before, and still ended at Stop');
+  ok(await lenSub() === (mn(E0) - down) + 'm feed', 'so the feed is longer: ' + await lenSub());
+  ok(await A.evaluate(() => document.activeElement && document.activeElement.dataset.a === 'dstart' && document.activeElement.dataset.v === '-1'), 'focus stays on −');
+  await A.tap('#sheet [data-a="dstart"][data-v="1"]');
+  ok(await until(async () => { const r = await feedRow(); return +r.start_ms === S0 && +r.end_ms === E0; }) && await startNow() === await hhmm(mn(S0)), '+ puts it back as it was started');
+  await A.tap('#sheet [data-a="dstart"][data-v="1"]');
+  ok(await until(async () => { const r = await feedRow(); return mn(+r.start_ms) === up && +r.end_ms === E0; }) && await startNow() === await hhmm(up), '+ again: it started later, at ' + await hhmm(up) + ', and still ended at Stop');
+  await A.tap('#sheet [data-a="dstart"][data-v="-1"]');
   ok(await until(async () => { const r = await feedRow(); return +r.start_ms === S0 && +r.end_ms === E0; }), 'and − puts it back again');
   // a phone still on the old page sends no amount when it saves the feed: the amount stays
   const old = await rpc('tf_put_feed', { p: { id: (await sql("select id from feeds where baby = 'a'"))[0].id, baby: 'a', start: S0, end: E0, kind: 'bottle', milk: 'formula', note: 'sleepy' } });
@@ -276,6 +279,25 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   ok(lines.some(l => /,Ana,.*,20,Bottle,Formula,110,/.test(l)), 'CSV row has 110 ml');
   ok(lines.some(l => /,Ben,\d\d:\d\d,\d\d:\d\d,26,Breast,/.test(l)), 'CSV gives the feed with seconds 26 minutes too');
   ok(lines.includes('Date,Baby,Weight (kg)') && lines.includes(d0 + ',Ana,3.500') && lines.includes(d7 + ',Ben,3.010'), 'CSV lists the weights');
+
+  // 9. straight after Stop, a feed goes back at most 4 hours, and Still feeding keeps a start that was moved
+  const s9 = Date.now() - 4 * 3600000, row9 = async () => (await sql("select start_ms, end_ms from feeds where id = 'long9'"))[0];
+  // his feed with seconds in it moves 3 hours back, so this is his latest
+  await rpc('tf_put_feed', { p: { id: 'lenchk1', baby: 'b', start: ls - 3 * 3600000, end: ls - 3 * 3600000 + 25.5 * 60000, kind: 'breast', side: 'L' } });
+  ok((await rpc('tf_put_feed', { p: { id: 'long9', baby: 'b', start: s9, end: null, kind: 'breast', side: 'L' } })).status === 200, 'Ben has been feeding for 4 hours');
+  await A.goto(BASE + '/?join=' + KEY);
+  await A.waitForSelector('.card [data-a="stop"][data-f="long9"]');
+  await A.tap('.card [data-a="stop"][data-f="long9"]');
+  await A.waitForSelector('#sheet [data-a="dok"]');
+  const less = '#sheet [data-a="dstart"][data-v="-1"]', more = '#sheet [data-a="dstart"][data-v="1"]';
+  ok(await A.isDisabled(less) && await A.isEnabled(more), 'after 4 hours, − is off, as a feed is never longer, and + is on');
+  await A.tap(more);
+  ok(await until(async () => { const r = await row9(); return r.end_ms !== null && +r.start_ms > s9; }) && await A.isEnabled(less), '+ moves the start later, and − is back on');
+  const moved = +(await row9()).start_ms;
+  await A.tap('#sheet [data-a="dopen"]');
+  ok(await until(async () => { const r = await row9(); return r.end_ms === null && +r.start_ms === moved; }), 'Still feeding: Ben is feeding again, from the start that was set');
+  const live9 = (await A.textContent('.card.feeding')).replace(/\s+/g, ' ');
+  ok(live9.includes('Started ' + await hhmm(mn(moved))), 'and his card says so: ' + live9);
 
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await browser.close();

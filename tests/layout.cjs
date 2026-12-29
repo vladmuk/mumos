@@ -254,8 +254,8 @@ const barCheck = pg => pg.evaluate(() => {
   await J.waitForSelector('#sheet [data-a="dok"]');
   const ck = await J.evaluate(() => { const b = document.querySelector('#sheet [data-a="dok"]').getBoundingClientRect(); return { pinned: !!document.querySelector('#sheet .sh-foot [data-a="dok"]'), top: Math.round(b.top), bottom: Math.round(b.bottom), vh: innerHeight }; });
   ok(ck.pinned && ck.top >= 0 && ck.bottom <= ck.vh, 'Stop opens the sheet, with Done pinned in reach: ' + JSON.stringify(ck));
-  // the sheet for both: how long, the type, and an amount for each twin, all of it in view, each − value + on one line
-  const sheetFit = () => J.evaluate(() => {
+  // the sheet for both: when they started, the type, and an amount for each twin, all of it in view, each − value + on one line
+  const sheetFit = (pg = J) => pg.evaluate(() => {
     const r = e => e.getBoundingClientRect(), si = document.querySelector('#sheet .sheet-in'), R = r(si);
     return { scrolls: si.scrollHeight > si.clientHeight + 1, rows: [...si.querySelectorAll('.stp')].map(e => Math.round(r(e).height)), amounts: [...si.querySelectorAll('[id^="dM"][id$="v"]')].map(e => e.textContent).join(','),
       out: [...si.querySelectorAll('.opts *')].filter(e => r(e).right > R.right - 8 || r(e).left < R.left).map(e => e.className || e.tagName).slice(0, 4),
@@ -281,6 +281,20 @@ const barCheck = pg => pg.evaluate(() => {
   sf = await sheetFit();
   ok(!sf.out.length && !sf.cut.length && sf.rows.every(h => h <= 52), 'long names on the sheet for both: nothing runs off it or is cut: ' + JSON.stringify(sf));
   await J.tap('#sheet [data-a="dok"]');
+  // twins who started apart and stopped together: a start for each, by name, and still nothing runs off or is cut
+  await sql('delete from feeds');
+  const t9 = Date.now();
+  await rpc('tf_put_feed', { p: { id: 'apart1', baby: 'a', start: t9 - 30 * 60000, end: null, kind: 'bottle', milk: 'bm' } });
+  await rpc('tf_put_feed', { p: { id: 'apart2', baby: 'b', start: t9 - 12 * 60000, end: null, kind: 'bottle', milk: 'bm' } });
+  const { ctx: ac, page: Ap } = await mk({ width: 375, height: 812 }, 'started apart', PHONE);
+  await open(Ap);
+  await Ap.waitForSelector('[data-a="stopBoth"]');
+  await Ap.tap('[data-a="stopBoth"]');
+  await Ap.waitForSelector('#sheet [data-a="dok"]');
+  sf = await sheetFit(Ap);
+  const labels = await Ap.$$eval('#sheet .opts.done > .gl', els => els.map(e => e.textContent));
+  ok(labels.slice(0, 2).join(',') === 'Bartholomew,Maximilian' && sf.rows.length === 4 && sf.rows.every(h => h <= 52) && !sf.out.length && !sf.cut.length, 'started apart: a start for each twin by name, then an amount each, and nothing runs off or is cut: ' + JSON.stringify({ labels, ...sf }));
+  await ac.close();
   for (const b of TWINS) await rpc('tf_put_baby', { p: b });
   await dc.close();
 

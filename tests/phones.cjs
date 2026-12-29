@@ -86,11 +86,14 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   await A.page.click('#sheet [aria-describedby="dM0v"][data-v="-1"]');
   await A.page.click('#sheet [aria-describedby="dM1v"][data-v="1"]');
   ok(await until(async () => await tml() === '70,90'), 'Leo − 10 and Max + 10: 70 ml and 90 ml: ' + await tml());
-  // started before they tapped Start: + moves both starts back, 5 minutes a tap, and the end stays at Stop
+  // they started before Start was tapped: one start for the two of them, and − moves both back, to the 5 minutes on the clock;
+  // the end stays at Stop
   const t0 = (await sql("select start_ms, end_ms from feeds where tandem is not null and not deleted order by baby")).map(r => [+r.start_ms, +r.end_ms]);
-  for (let i = 0; i < 5; i++) await A.page.click('#sheet [data-a="dlen"][data-v="1"]');
-  ok(await until(async () => { const r = (await sql("select start_ms, end_ms from feeds where tandem is not null and not deleted order by baby")).map(r => [+r.start_ms, +r.end_ms]); return r.length === 2 && r.every((x, i) => Math.floor(x[1] / 6e4) - Math.floor(x[0] / 6e4) === 25 && x[1] === t0[i][1]); }), 'five taps on +: both 25 minutes, started earlier, the end still at Stop');
-  ok(/^25m/.test(await A.page.textContent('#dLv')), 'the sheet shows 25m: ' + await A.page.textContent('#dLv'));
+  ok(await A.page.textContent('#dS0') === 'Started' && !(await A.page.$('#dS1')), 'one start for the two of them, as they started together');
+  const want = (Math.ceil(Math.floor(t0[0][0] / 6e4) / 5) - 5) * 5, wantT = await A.page.evaluate(t => new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(t), want * 6e4);
+  for (let i = 0; i < 5; i++) await A.page.click('#sheet [data-a="dstart"][data-v="-1"]');
+  ok(await until(async () => { const r = (await sql("select start_ms, end_ms from feeds where tandem is not null and not deleted order by baby")).map(r => [+r.start_ms, +r.end_ms]); return r.length === 2 && r.every((x, i) => Math.floor(x[0] / 6e4) === want && x[1] === t0[i][1]); }), 'five taps on −: both started at ' + wantT + ', and both still end at Stop');
+  ok((await A.page.textContent('#dS0v')).startsWith(wantT), 'the sheet shows ' + wantT + ': ' + await A.page.textContent('#dS0v'));
   await A.page.click('#sheet [data-a="dok"]');
 
   // 6. offline on A: change waits in the outbox, then syncs
