@@ -45,7 +45,7 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   ok(await amt() === '80 ml', 'a first bottle opens on 80 ml: ' + await amt());
   ok(await until(async () => (await feedRow()).ml === 80), 'and 80 ml is saved with the feed, with nothing tapped');
   const sb = await A.$$eval('#sheet .sb', els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
-  ok(sb.length === 4 && sb.every(b => b[0] >= 44 && b[1] >= 44), 'just − and + for when it started and for the amount, each at least 44px: ' + JSON.stringify(sb));
+  ok(sb.length === 6 && sb.every(b => b[0] >= 44 && b[1] >= 44), 'just − and + for when it started, when it ended and for the amount, each at least 44px: ' + JSON.stringify(sb));
   for (let i = 0; i < 3; i++) await A.tap('#sheet [data-a="dml"][data-v="1"]');
   ok(await amt() === '110 ml', 'three taps on + make 110 ml: ' + await amt());
   ok(await A.evaluate(() => document.activeElement && document.activeElement.dataset.a === 'dml' && document.activeElement.dataset.v === '1'), 'focus stays on +');
@@ -76,6 +76,15 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   ok(await until(async () => { const r = await feedRow(); return mn(+r.start_ms) === up && +r.end_ms === E0; }) && await startNow() === await hhmm(up), '+ again: it started later, at ' + await hhmm(up) + ', and still ended at Stop');
   await A.tap('#sheet [data-a="dstart"][data-v="-1"]');
   ok(await until(async () => { const r = await feedRow(); return +r.start_ms === S0 && +r.end_ms === E0; }), 'and − puts it back again');
+  // when it ended: − moves the end to the 5 minutes before on the clock, for a Stop tapped late, and + puts it back
+  const endNow = () => A.$eval('#dEv', e => e.firstChild.textContent);
+  ok(await A.textContent('#dE') === 'Ended' && await endNow() === await hhmm(mn(E0)), 'and when it ended: ' + await endNow());
+  const eDown = Math.ceil(mn(E0) / 5) * 5 - 5;
+  await A.tap('#sheet [data-a="dend"][data-v="-1"]');
+  ok(await until(async () => { const r = await feedRow(); return mn(+r.end_ms) === eDown && +r.start_ms === S0; }) && await endNow() === await hhmm(eDown), 'Ended −: it ended at ' + await hhmm(eDown) + ', and the start stays');
+  ok(await lenSub() === (eDown - mn(S0)) + 'm feed', 'so the feed is shorter: ' + await lenSub());
+  await A.tap('#sheet [data-a="dend"][data-v="1"]');
+  ok(await until(async () => { const r = await feedRow(); return +r.end_ms === E0 && +r.start_ms === S0; }) && await endNow() === await hhmm(mn(E0)), 'Ended +: back to when Stop was tapped');
   // a phone still on the old page sends no amount when it saves the feed: the amount stays
   const old = await rpc('tf_put_feed', { p: { id: (await sql("select id from feeds where baby = 'a'"))[0].id, baby: 'a', start: S0, end: E0, kind: 'bottle', milk: 'formula', note: 'sleepy' } });
   ok(old.status === 200 && (await feedRow()).ml === 110, 'a save without an amount (an older phone) keeps 110 ml');
@@ -293,6 +302,14 @@ const until = async (fn, ms = 20000, step = 250) => { const t = Date.now(); whil
   ok(await A.isDisabled(less) && await A.isEnabled(more), 'after 4 hours, − is off, as a feed is never longer, and + is on');
   await A.tap(more);
   ok(await until(async () => { const r = await row9(); return r.end_ms !== null && +r.start_ms > s9; }) && await A.isEnabled(less), '+ moves the start later, and − is back on');
+  // they forgot to stop: holding − on Ended keeps moving it back, 5 minutes at a time, and letting go stops it
+  const e9 = +(await row9()).end_ms, endTxt = () => A.$eval('#dEv', e => e.firstChild.textContent), eb = await (await A.$('#sheet [data-a="dend"][data-v="-1"]')).boundingBox();
+  const was = await endTxt();
+  await A.mouse.move(eb.x + eb.width / 2, eb.y + eb.height / 2); await A.mouse.down(); await A.waitForTimeout(1500); await A.mouse.up();
+  await A.waitForTimeout(400);
+  const held = await endTxt(); await A.waitForTimeout(1000);
+  ok(held !== was && await endTxt() === held, 'holding − on Ended moves it back until you let go: ' + was + ' to ' + held);
+  ok(await until(async () => { const r = await row9(); return r.end_ms !== null && +r.end_ms <= e9 - 10 * 60000; }), 'and the end saved is at least 10 minutes earlier');
   const moved = +(await row9()).start_ms;
   await A.tap('#sheet [data-a="dopen"]');
   ok(await until(async () => { const r = await row9(); return r.end_ms === null && +r.start_ms === moved; }), 'Still feeding: Ben is feeding again, from the start that was set');

@@ -254,7 +254,7 @@ const barCheck = pg => pg.evaluate(() => {
   await J.waitForSelector('#sheet [data-a="dok"]');
   const ck = await J.evaluate(() => { const b = document.querySelector('#sheet [data-a="dok"]').getBoundingClientRect(); return { pinned: !!document.querySelector('#sheet .sh-foot [data-a="dok"]'), top: Math.round(b.top), bottom: Math.round(b.bottom), vh: innerHeight }; });
   ok(ck.pinned && ck.top >= 0 && ck.bottom <= ck.vh, 'Stop opens the sheet, with Done pinned in reach: ' + JSON.stringify(ck));
-  // the sheet for both: when they started, the type, and an amount for each twin, all of it in view, each − value + on one line
+  // the sheet for both: when they started and ended, the type, and an amount for each twin, all of it in view, each − value + on one line
   const sheetFit = (pg = J) => pg.evaluate(() => {
     const r = e => e.getBoundingClientRect(), si = document.querySelector('#sheet .sheet-in'), R = r(si);
     return { scrolls: si.scrollHeight > si.clientHeight + 1, rows: [...si.querySelectorAll('.stp')].map(e => Math.round(r(e).height)), amounts: [...si.querySelectorAll('[id^="dM"][id$="v"]')].map(e => e.textContent).join(','),
@@ -262,7 +262,7 @@ const barCheck = pg => pg.evaluate(() => {
       cut: [...si.querySelectorAll('.chip, .chip > span, .gl .nm1, .sv')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent).slice(0, 4) };
   });
   let sf = await sheetFit();
-  ok(!sf.scrolls && sf.rows.length === 3 && sf.rows.every(h => h <= 52) && sf.amounts === '80 ml,80 ml' && !sf.out.length && !sf.cut.length, 'the sheet for both fits a 375 phone: three − and + rows on one line each, 80 ml for each twin: ' + JSON.stringify(sf));
+  ok(!sf.scrolls && sf.rows.length === 4 && sf.rows.every(h => h <= 52) && sf.amounts === '80 ml,80 ml' && !sf.out.length && !sf.cut.length, 'the sheet for both fits a 375 phone: four − and + rows on one line each (started, ended and an amount each), 80 ml for each twin: ' + JSON.stringify(sf));
   await J.tap('#sheet [data-a="dok"]');
   await J.waitForSelector('#sheet', { state: 'hidden' });
   // long names: on the card and on the sheet, "Bartholomew left, Maximilian right" goes on two lines rather than off the edge
@@ -293,7 +293,7 @@ const barCheck = pg => pg.evaluate(() => {
   await Ap.waitForSelector('#sheet [data-a="dok"]');
   sf = await sheetFit(Ap);
   const labels = await Ap.$$eval('#sheet .opts.done > .gl', els => els.map(e => e.textContent));
-  ok(labels.slice(0, 2).join(',') === 'Bartholomew,Maximilian' && sf.rows.length === 4 && sf.rows.every(h => h <= 52) && !sf.out.length && !sf.cut.length, 'started apart: a start for each twin by name, then an amount each, and nothing runs off or is cut: ' + JSON.stringify({ labels, ...sf }));
+  ok(labels.slice(0, 3).join(',') === 'Bartholomew,Maximilian,Ended' && sf.rows.length === 5 && sf.rows.every(h => h <= 52) && !sf.out.length && !sf.cut.length, 'started apart: a start for each twin by name, one end for both, then an amount each, and nothing runs off or is cut: ' + JSON.stringify({ labels, ...sf }));
   await ac.close();
   for (const b of TWINS) await rpc('tf_put_baby', { p: b });
   await dc.close();

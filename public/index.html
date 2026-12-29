@@ -139,7 +139,7 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 .go.solo{min-height:56px;font-size:18px;background:var(--glass2);color:var(--ink);border:2px solid var(--c);box-shadow:inset 0 1px 0 var(--hl),var(--shadow)}.go.solo small{color:var(--ink2)}.acts2.solo .snz{min-height:56px}
 /* a value with − and + either side: after Stop, and in the edit sheet */
 .stp{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:8px;max-width:264px}
-.sb{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--chip);box-shadow:inset 0 1px 0 var(--hl);display:grid;place-items:center;padding:0}
+.sb{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--chip);box-shadow:inset 0 1px 0 var(--hl);display:grid;place-items:center;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .sb:active:not(:disabled){transform:scale(.94)}.sb:disabled{opacity:.35}
 .sv{display:grid;justify-items:center;text-align:center;font-size:22px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -646,21 +646,22 @@ const halves=([a,b])=>'<span>'+a+',</span> <span>'+b+'</span>';
 function pair(tid){const now=Date.now();return babyList().map(b=>stat(b,now)).filter(s=>s.k==='feed'&&tid&&s.f.tandem===tid).map(s=>s.f)}
 function tset(tid,fn,label){const fs=pair(tid);if(fs.length<2)return;const ns=fs.map(fn);ns.forEach(putF);setUndo(label,()=>fs.forEach(putF))}
 
-/* after Stop: when it started, what and how much, each saved as it changes */
+/* after Stop: when it started and ended, what and how much, each saved as it changes */
 // Twins who started together have one start, which moves both; twins who started apart have one each.
 function openDone(fs,orig){
   S.sheet={mode:'done',ids:fs.map(f=>f.id),orig,base:fs.map(f=>({id:f.id,start:f.start,end:f.end})),split:new Set(fs.map(f=>fm(f.start))).size>1};paintDone();
   const sh=$('#sheet');sh.hidden=false;const h=sh.querySelector('h2');h&&h.focus&&h.focus();
 }
 const doneFeeds=()=>{const o=babyList().map(b=>b.id);return S.sheet.ids.map(byId).filter(f=>f&&f.end!=null).sort((p,q)=>o.indexOf(p.baby)-o.indexOf(q.baby))};
-// The start moves to whole 5 minutes on the clock, stopping on the way at when Start was tapped, so + undoes −.
-// The end stays at Stop. As in History, a feed lasts at least a minute and at most 4 hours.
+// Started and Ended each move to whole 5 minutes on the clock, stopping on the way at when Start or Stop was
+// tapped, so + undoes −; moving one leaves the other where it is. As in History, a feed lasts at least a minute
+// and at most 4 hours, and it can't end later than now.
 function step5(t,t0,dir){const F=5*MIN;let x=dir>0?(Math.floor(t/F)+1)*F:(Math.ceil(t/F)-1)*F;if(dir>0?t<t0&&t0<x:t>t0&&t0>x)x=t0;return x}
-function startMove(fs,dir){
+function timeMove(fs,k,dir){
   const base=x=>S.sheet.base.find(b=>b.id===x.id),b0=base(fs[0]);if(!b0)return null;
-  const T0=fm(b0.start),d=step5(fm(fs[0].start),T0,dir)-T0;
-  const ns=fs.map(x=>{const b=base(x);return b&&{...x,start:b.start+d}});
-  return ns.every(n=>n&&(d===0||flen(n)>=MIN&&(dir>0||n.end-n.start<=4*HOUR)))?ns:null;
+  const t0=fm(b0[k]),d=step5(fm(fs[0][k]),t0,dir)-t0,longer=(k==='start')===(dir<0),now=Date.now();
+  const ns=fs.map(x=>{const b=base(x);return b&&{...x,[k]:b[k]+d}});
+  return ns.every(n=>n&&(d===0||flen(n)>=MIN&&(!longer||n.end-n.start<=4*HOUR&&n.end<=now)))?ns:null;
 }
 // a value with − and + either side; each button tells a screen reader the value it changes
 function stepper(lid,vid,val,sub,a,f,dv,less,more,canLess,canMore){
@@ -674,9 +675,10 @@ function paintDone(){
   const lab=(id,l)=>'<span class="gl" id="'+id+'"><span class="nm1">'+l+'</span></span>',grp=(id,body)=>lab(id[0],id[1])+'<div class="row" role="group" aria-labelledby="'+id[0]+'">'+body+'</div>';
   const sides=(x,y)=>fs[0].kind==='breast'&&fs[1].kind==='breast'&&fs[0].side===x&&fs[1].side===y;
   const milk=m=>two?all(x=>x.kind==='bottle'&&x.milk===m):f.kind==='bottle'&&f.milk===m;
-  // when it started, with how long it was under it
-  const st=(g,i,l)=>lab('dS'+i,l)+stepper('dS'+i,'dS'+i+'v',clock(g[0].start),dur(flen(g[0]))+' feed','dstart',S.sheet.split?g[0].id:'',1,'Start 5 minutes earlier','Start 5 minutes later',!!startMove(g,-1),!!startMove(g,1));
-  let h=S.sheet.split?fs.map((x,i)=>st([x],i,bs[i])).join(''):st(fs,0,'Started');
+  // when it started, with how long it was under it, then when it ended: twins stopped together end together
+  const st=(g,i,l)=>lab('dS'+i,l)+stepper('dS'+i,'dS'+i+'v',clock(g[0].start),dur(flen(g[0]))+' feed','dstart',S.sheet.split?g[0].id:'',1,'Start 5 minutes earlier','Start 5 minutes later',!!timeMove(g,'start',-1),!!timeMove(g,'start',1));
+  let h=(S.sheet.split?fs.map((x,i)=>st([x],i,bs[i])).join(''):st(fs,0,'Started'))+
+    lab('dE','Ended')+stepper('dE','dEv',clock(f.end),'','dend','',1,'End 5 minutes earlier','End 5 minutes later',!!timeMove(fs,'end',-1),!!timeMove(fs,'end',1));
   h+=grp(['dB','Breast'],two?ch('dtside','','LR',[bs[0]+' left',bs[1]+' right'],sides('L','R'))+ch('dtside','','RL',[bs[0]+' right',bs[1]+' left'],sides('R','L'))
     :['L','R','B'].map(v=>ch('dtype','breast',v,SIDE[v],f.kind==='breast'&&f.side===v)).join(''));
   h+=grp(['dK','Bottle'],[['bm','Breast milk'],['formula','Formula']].map(([v,l])=>two?ch('dtmilk','',v,l,milk(v)):ch('dtype','bottle',v,l,milk(v))).join(''));
@@ -693,7 +695,7 @@ function doneAct(a,v,fid,k){
   const ml=x=>x.kind==='bottle'&&x.ml?x.ml:keep[x.id]||ML0,off=x=>{if(x.kind==='bottle'&&x.ml)keep[x.id]=x.ml};
   // Still feeding: back to the timer, keeping a start that was moved
   if(a==='dopen'){sh.orig.forEach(o=>{const c=byId(o.id);putF(c?{...o,start:c.start}:o)});closeSheet(true);return}
-  if(a==='dstart'){const g=fid?fs.filter(x=>x.id===fid):fs;if(!g.length)return;const ns=startMove(g,v);if(!ns)return;ns.forEach(putF)}
+  if(a==='dstart'||a==='dend'){const g=fid?fs.filter(x=>x.id===fid):fs;if(!g.length)return;const ns=timeMove(g,a==='dend'?'end':'start',v);if(!ns)return;ns.forEach(putF)}
   if(a==='dml'){const x=fs.find(y=>y.id===fid);if(!x||x.kind!=='bottle')return;const m=mlStep(ml(x),v);if(m<MLLO||m>MLHI)return;putF({...x,ml:m})}
   if(a==='dtype'){const x=fs[0];if(fs.length>1||!x)return;if(k==='breast')off(x);putF({...x,kind:k,side:k==='breast'?v:null,milk:k==='bottle'?v:null,ml:k==='bottle'?ml(x):null})}
   if(a==='dtside'){if(fs.length!==2)return;fs.forEach(off);fs.forEach((x,i)=>putF({...x,kind:'breast',side:v[i]==='R'?'R':'L',milk:null,ml:null}))}
@@ -701,7 +703,7 @@ function doneAct(a,v,fid,k){
   paintDone();
   // The sheet was drawn again: keep focus on the button pressed, or on the other one once this end is reached.
   const q='#sheet [data-a="'+a+'"]'+(fid?'[data-f="'+fid+'"]':'')+(k?'[data-k="'+k+'"]':''),el=$(q+'[data-v="'+v+'"]');
-  const to=el&&!el.disabled?el:a==='dstart'||a==='dml'?$(q+'[data-v="'+(-v)+'"]'):null;if(to)to.focus({preventScroll:true});
+  const to=el&&!el.disabled?el:a==='dstart'||a==='dend'||a==='dml'?$(q+'[data-v="'+(-v)+'"]'):null;if(to)to.focus({preventScroll:true});
 }
 
 /* gentle chime when a feed comes due (only while the app is open on screen) */
@@ -1575,7 +1577,20 @@ function route(){
 }
 
 /* ------------ events ------------ */
+// Holding − or + in a sheet repeats it, so a feed left running for hours is quick to put right. The click that
+// ends a hold has already done its work, so it is ignored; the next press is a new tap, so nothing else is.
+let HOLD=null,EAT=0;
+function holdStop(){if(!HOLD)return;clearTimeout(HOLD.t);clearInterval(HOLD.i);if(HOLD.n)EAT=Date.now();HOLD=null}
+D.addEventListener('pointerdown',e=>{
+  holdStop();EAT=0;const b=e.target.closest('#sheet .sb');if(!b||b.disabled||!e.isPrimary||e.button>0)return;
+  const q='#sheet .sb[data-a="'+b.dataset.a+'"][data-v="'+b.dataset.v+'"]'+(b.dataset.f?'[data-f="'+b.dataset.f+'"]':'');
+  const h={n:0},step=()=>{const x=$(q);if(HOLD!==h||!x||x.disabled||h.n>=300){holdStop();return}h.n++;x.click()};
+  HOLD=h;h.t=setTimeout(()=>{step();if(HOLD===h)h.i=setInterval(step,150)},450);
+});
+['pointerup','pointercancel'].forEach(t=>D.addEventListener(t,holdStop));
+addEventListener('blur',holdStop);D.addEventListener('visibilitychange',holdStop);
 D.addEventListener('click',e=>{
+  if(EAT&&e.isTrusted&&Date.now()-EAT<600&&e.target.closest&&e.target.closest('#sheet .sb, #sheet')){EAT=0;return}
   if(pref('chime','0')==='1')unlockAudio();
   const sh=$('#sheet');
   if(e.target===sh){closeSheet();return}
@@ -1589,7 +1604,7 @@ D.addEventListener('click',e=>{
     case 'tside':case 'tmilk':case 'tnote':act[a](f,v);break;
     case 'split':S.split[f]=1;renderView();break;
     case 'unsplit':delete S.split[f];renderView();break;
-    case 'dstart':case 'dml':doneAct(a,+v,f);break;
+    case 'dstart':case 'dend':case 'dml':doneAct(a,+v,f);break;
     case 'dtype':case 'dtside':case 'dtmilk':doneAct(a,v,f,t.dataset.k);break;
     case 'dopen':doneAct(a);break;
     case 'dok':closeSheet();break;
